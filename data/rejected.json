@@ -1,0 +1,38 @@
+[
+  {
+    "id": 1,
+    "device_id": "FREEZER_01",
+    "message_id": "FREEZER_01-00000001-38",
+    "reason": "DUPLICATE_MESSAGE_ID",
+    "detail": "message_id \"FREEZER_01-00000001-38\" already stored",
+    "raw_payload": "{\"message_id\":\"FREEZER_01-00000001-38\",\"device_id\":\"FREEZER_01\",\"source_time\":\"2026-01-12T08:37:00.000Z\",\"temperature_c\":-20.1,\"door_state\":\"CLOSED\",\"is_valid\":true,\"is_cached\":false}",
+    "received_at": "2026-01-12T08:37:00.000Z"
+  },
+  {
+    "id": 2,
+    "device_id": "FREEZER_01",
+    "message_id": "FREEZER_01-00000001-39",
+    "reason": "CACHED_READING",
+    "detail": "Cached sensor value (is_cached=true)",
+    "raw_payload": "{\"message_id\":\"FREEZER_01-00000001-39\",\"device_id\":\"FREEZER_01\",\"source_time\":\"2026-01-12T08:38:00.000Z\",\"temperature_c\":-20.2,\"door_state\":\"CLOSED\",\"is_valid\":true,\"is_cached\":true}",
+    "received_at": "2026-01-12T08:38:00.000Z"
+  },
+  {
+    "id": 3,
+    "device_id": "FREEZER_01",
+    "message_id": "FREEZER_01-00000001-40",
+    "reason": "SENSOR_INVALID_FLAG",
+    "detail": "Device reported is_valid=false",
+    "raw_payload": "{\"message_id\":\"FREEZER_01-00000001-40\",\"device_id\":\"FREEZER_01\",\"source_time\":\"2026-01-12T08:39:00.000Z\",\"temperature_c\":-20,\"door_state\":\"CLOSED\",\"is_valid\":false,\"is_cached\":false}",
+    "received_at": "2026-01-12T08:39:00.000Z"
+  },
+  {
+    "id": 4,
+    "device_id": "FREEZER_01",
+    "message_id": "FREEZER_01-00000001-41",
+    "reason": "OUT_OF_RANGE",
+    "detail": "99 °C is outside the sensor range",
+    "raw_payload": "{\"message_id\":\"FREEZER_01-00000001-41\",\"device_id\":\"FREEZER_01\",\"source_time\":\"2026-01-12T08:40:00.000Z\",\"temperature_c\":99,\"door_state\":\"CLOSED\",\"is_valid\":true,\"is_cached\":false}",
+    "received_at": "2026-01-12T08:40:00.000Z"
+  }
+]

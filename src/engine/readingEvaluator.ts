@@ -29,7 +29,8 @@ export class ReadingEvaluator {
 
   /** Rule 6: after an outage, evaluation restarts from new readings only. */
   private async recoverFromOutage(state: DeviceState, m: Measurement): Promise<void> {
-    await this.repo.closeAlert(m.device_id, 'NO_DATA', m.source_time);
+    // NO_DATA means "nothing received": it ends when data arrives again, not when this reading was taken
+    await this.repo.closeAlert(m.device_id, 'NO_DATA', m.receive_time);
     state.valid_count = 0;
     state.high_streak = 0;
     state.last_high_at = null;

@@ -1,0 +1,425 @@
+[
+  {
+    "message_id": "FREEZER_01-00000001-1",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:00:00.000Z",
+    "receive_time": "2026-01-12T08:00:00.000Z",
+    "temperature_c": -20.2,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-2",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:01:00.000Z",
+    "receive_time": "2026-01-12T08:01:00.000Z",
+    "temperature_c": -20,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-3",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:02:00.000Z",
+    "receive_time": "2026-01-12T08:02:00.000Z",
+    "temperature_c": -20.3,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-4",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:03:00.000Z",
+    "receive_time": "2026-01-12T08:03:00.000Z",
+    "temperature_c": -19.9,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-5",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:04:00.000Z",
+    "receive_time": "2026-01-12T08:04:00.000Z",
+    "temperature_c": -20.4,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-6",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:05:00.000Z",
+    "receive_time": "2026-01-12T08:05:00.000Z",
+    "temperature_c": -20.1,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-7",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:06:00.000Z",
+    "receive_time": "2026-01-12T08:06:00.000Z",
+    "temperature_c": -20.5,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-8",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:07:00.000Z",
+    "receive_time": "2026-01-12T08:07:00.000Z",
+    "temperature_c": -20,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-9",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:08:00.000Z",
+    "receive_time": "2026-01-12T08:08:00.000Z",
+    "temperature_c": -20.2,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-10",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:09:00.000Z",
+    "receive_time": "2026-01-12T08:09:00.000Z",
+    "temperature_c": -20,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-11",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:10:00.000Z",
+    "receive_time": "2026-01-12T08:10:00.000Z",
+    "temperature_c": -20.2,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-12",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:11:00.000Z",
+    "receive_time": "2026-01-12T08:11:00.000Z",
+    "temperature_c": -20,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-13",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:12:00.000Z",
+    "receive_time": "2026-01-12T08:12:00.000Z",
+    "temperature_c": -19.6,
+    "door_state": "OPEN",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-14",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:13:00.000Z",
+    "receive_time": "2026-01-12T08:13:00.000Z",
+    "temperature_c": -18.4,
+    "door_state": "OPEN",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-15",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:14:00.000Z",
+    "receive_time": "2026-01-12T08:14:00.000Z",
+    "temperature_c": -16.9,
+    "door_state": "OPEN",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-16",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:15:00.000Z",
+    "receive_time": "2026-01-12T08:15:00.000Z",
+    "temperature_c": -14.8,
+    "door_state": "OPEN",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-17",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:16:00.000Z",
+    "receive_time": "2026-01-12T08:16:00.000Z",
+    "temperature_c": -14.3,
+    "door_state": "OPEN",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-18",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:17:00.000Z",
+    "receive_time": "2026-01-12T08:17:00.000Z",
+    "temperature_c": -14.1,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-19",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:18:00.000Z",
+    "receive_time": "2026-01-12T08:18:00.000Z",
+    "temperature_c": -16.5,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-20",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:19:00.000Z",
+    "receive_time": "2026-01-12T08:19:00.000Z",
+    "temperature_c": -18.3,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-21",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:20:00.000Z",
+    "receive_time": "2026-01-12T08:20:00.000Z",
+    "temperature_c": -19.2,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-22",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:21:00.000Z",
+    "receive_time": "2026-01-12T08:21:00.000Z",
+    "temperature_c": -20,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-23",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:22:00.000Z",
+    "receive_time": "2026-01-12T08:22:00.000Z",
+    "temperature_c": -20.3,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-24",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:23:00.000Z",
+    "receive_time": "2026-01-12T08:23:00.000Z",
+    "temperature_c": -20.2,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-25",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:24:00.000Z",
+    "receive_time": "2026-01-12T08:24:00.000Z",
+    "temperature_c": -20,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-26",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:25:00.000Z",
+    "receive_time": "2026-01-12T08:25:00.000Z",
+    "temperature_c": -20.3,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-27",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:26:00.000Z",
+    "receive_time": "2026-01-12T08:33:00.000Z",
+    "temperature_c": -20,
+    "door_state": "CLOSED",
+    "is_backfill": true
+  },
+  {
+    "message_id": "FREEZER_01-00000001-28",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:27:00.000Z",
+    "receive_time": "2026-01-12T08:33:00.000Z",
+    "temperature_c": -19.8,
+    "door_state": "CLOSED",
+    "is_backfill": true
+  },
+  {
+    "message_id": "FREEZER_01-00000001-29",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:28:00.000Z",
+    "receive_time": "2026-01-12T08:33:00.000Z",
+    "temperature_c": -20.1,
+    "door_state": "CLOSED",
+    "is_backfill": true
+  },
+  {
+    "message_id": "FREEZER_01-00000001-30",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:29:00.000Z",
+    "receive_time": "2026-01-12T08:33:00.000Z",
+    "temperature_c": -19.7,
+    "door_state": "CLOSED",
+    "is_backfill": true
+  },
+  {
+    "message_id": "FREEZER_01-00000001-31",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:30:00.000Z",
+    "receive_time": "2026-01-12T08:33:00.000Z",
+    "temperature_c": -20.2,
+    "door_state": "CLOSED",
+    "is_backfill": true
+  },
+  {
+    "message_id": "FREEZER_01-00000001-32",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:31:00.000Z",
+    "receive_time": "2026-01-12T08:33:00.000Z",
+    "temperature_c": -19.9,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-33",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:32:00.000Z",
+    "receive_time": "2026-01-12T08:33:00.000Z",
+    "temperature_c": -20.3,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-34",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:33:00.000Z",
+    "receive_time": "2026-01-12T08:33:00.000Z",
+    "temperature_c": -20.3,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-35",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:34:00.000Z",
+    "receive_time": "2026-01-12T08:34:00.000Z",
+    "temperature_c": -20.1,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-36",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:35:00.000Z",
+    "receive_time": "2026-01-12T08:35:00.000Z",
+    "temperature_c": -20.4,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-37",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:36:00.000Z",
+    "receive_time": "2026-01-12T08:36:00.000Z",
+    "temperature_c": -20.3,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-38",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:37:00.000Z",
+    "receive_time": "2026-01-12T08:37:00.000Z",
+    "temperature_c": -20.1,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-42",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:41:00.000Z",
+    "receive_time": "2026-01-12T08:41:00.000Z",
+    "temperature_c": -20.4,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-43",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:42:00.000Z",
+    "receive_time": "2026-01-12T08:42:00.000Z",
+    "temperature_c": -20.4,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-44",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:43:00.000Z",
+    "receive_time": "2026-01-12T08:43:00.000Z",
+    "temperature_c": -20.4,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-45",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:44:00.000Z",
+    "receive_time": "2026-01-12T08:44:00.000Z",
+    "temperature_c": -20.4,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-46",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:45:00.000Z",
+    "receive_time": "2026-01-12T08:45:00.000Z",
+    "temperature_c": -20.4,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-47",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:46:00.000Z",
+    "receive_time": "2026-01-12T08:46:00.000Z",
+    "temperature_c": -20.4,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-48",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:47:00.000Z",
+    "receive_time": "2026-01-12T08:47:00.000Z",
+    "temperature_c": -20.4,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-49",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:48:00.000Z",
+    "receive_time": "2026-01-12T08:48:00.000Z",
+    "temperature_c": -20.4,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  },
+  {
+    "message_id": "FREEZER_01-00000001-50",
+    "device_id": "FREEZER_01",
+    "source_time": "2026-01-12T08:49:00.000Z",
+    "receive_time": "2026-01-12T08:49:00.000Z",
+    "temperature_c": -20.1,
+    "door_state": "CLOSED",
+    "is_backfill": false
+  }
+]

@@ -1,0 +1,57 @@
+{
+  "generated_by": "npm run export:data",
+  "device_id": "FREEZER_01",
+  "reading_interval_sec": 60,
+  "scenarios": [
+    {
+      "key": "normal",
+      "name": "7.1 Normal operation",
+      "description": "Cold, closed freezer: status goes WAITING_FOR_EVALUATION → NORMAL, no alerts.",
+      "steps": 10,
+      "started_at": "2026-01-12T08:00:00.000Z",
+      "ended_at": "2026-01-12T08:09:00.000Z"
+    },
+    {
+      "key": "door-and-heat",
+      "name": "7.2 Door left open, temperature rises",
+      "description": "Door open > 2 min (DOOR_OPEN), two readings above -15 °C (HIGH_TEMPERATURE), then recovery below -18 °C.",
+      "steps": 13,
+      "started_at": "2026-01-12T08:10:00.000Z",
+      "ended_at": "2026-01-12T08:22:00.000Z"
+    },
+    {
+      "key": "outage",
+      "name": "7.3 Network outage",
+      "description": "7 readings with no network (NO_DATA after 5 min), then the buffer is flushed: old readings arrive as backfill.",
+      "steps": 13,
+      "started_at": "2026-01-12T08:23:00.000Z",
+      "ended_at": "2026-01-12T08:35:00.000Z"
+    },
+    {
+      "key": "faults",
+      "name": "LAB 08 data-quality faults",
+      "description": "Retransmission, cached and invalid readings, out-of-range value, then a stuck sensor (8 identical readings).",
+      "steps": 14,
+      "started_at": "2026-01-12T08:36:00.000Z",
+      "ended_at": "2026-01-12T08:49:00.000Z"
+    }
+  ],
+  "counts": {
+    "measurements": 47,
+    "backfill_measurements": 5,
+    "alerts_by_type": {
+      "DOOR_OPEN": 1,
+      "HIGH_TEMPERATURE": 1,
+      "NO_DATA": 1,
+      "SENSOR_STUCK": 1
+    },
+    "rejected_by_reason": {
+      "DUPLICATE_MESSAGE_ID": 1,
+      "CACHED_READING": 1,
+      "SENSOR_INVALID_FLAG": 1,
+      "OUT_OF_RANGE": 1
+    }
+  },
+  "final_status": "NORMAL",
+  "active_alerts": 0
+}

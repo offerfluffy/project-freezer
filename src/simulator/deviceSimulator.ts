@@ -13,6 +13,7 @@ export interface SimulatorOptions {
   sender: Pick<TelemetrySender, 'send'>;
   bufferSize?: number; // default 500 ≈ 8 h of readings at 60 s
   now?: () => Date; // device clock; tests replace it
+  bootId?: string; // fixed for reproducible message_ids (sample data); random by default
   onEvent?: (event: SimulatorEvent) => void;
 }
 
@@ -24,11 +25,12 @@ export interface SimulatorOptions {
 export class DeviceSimulator {
   readonly buffer: RingBuffer<TelemetryPacket>;
   readonly stats = { measured: 0, accepted: 0, rejected: 0, retries: 0 };
-  private readonly bootId = crypto.randomBytes(4).toString('hex'); // message_ids stay unique across restarts
+  private readonly bootId: string; // message_ids stay unique across restarts
   private seq = 0;
 
   constructor(private readonly options: SimulatorOptions) {
     this.buffer = new RingBuffer(options.bufferSize ?? 500);
+    this.bootId = options.bootId ?? crypto.randomBytes(4).toString('hex');
   }
 
   async tick(step: ScenarioStep): Promise<void> {

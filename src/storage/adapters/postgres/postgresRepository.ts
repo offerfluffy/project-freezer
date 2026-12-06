@@ -81,10 +81,12 @@ export class PostgresRepository implements TelemetryRepository {
   }
 
   async openAlert(a: NewAlert): Promise<void> {
-    // The partial unique index turns a duplicate ACTIVE alert into a no-op
+    // INSERT … SELECT … WHERE NOT EXISTS takes an id only when a row is inserted (the watchdog
+    // retries every 10 s while an alert is active); ON CONFLICT still guards against races.
     await this.db.query(
       `INSERT INTO alerts (device_id, alert_type, severity, status, started_at, message)
-       VALUES ($1, $2, $3, 'ACTIVE', $4, $5)
+       SELECT $1::text, $2::text, $3::text, 'ACTIVE', $4::timestamptz, $5::text
+       WHERE NOT EXISTS (SELECT 1 FROM alerts WHERE device_id = $1 AND alert_type = $2 AND status = 'ACTIVE')
        ON CONFLICT (device_id, alert_type) WHERE status = 'ACTIVE' DO NOTHING`,
       [a.device_id, a.alert_type, a.severity, a.started_at, a.message]
     );

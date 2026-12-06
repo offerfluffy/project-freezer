@@ -1,0 +1,42 @@
+[
+  {
+    "id": 1,
+    "device_id": "FREEZER_01",
+    "alert_type": "DOOR_OPEN",
+    "severity": "CRITICAL",
+    "status": "CLOSED",
+    "started_at": "2026-01-12T08:14:10.000Z",
+    "ended_at": "2026-01-12T08:17:00.000Z",
+    "message": "Door open for 130 s"
+  },
+  {
+    "id": 2,
+    "device_id": "FREEZER_01",
+    "alert_type": "HIGH_TEMPERATURE",
+    "severity": "CRITICAL",
+    "status": "CLOSED",
+    "started_at": "2026-01-12T08:16:00.000Z",
+    "ended_at": "2026-01-12T08:21:00.000Z",
+    "message": "2 consecutive readings above -15 °C (latest -14.3 °C)"
+  },
+  {
+    "id": 3,
+    "device_id": "FREEZER_01",
+    "alert_type": "NO_DATA",
+    "severity": "CRITICAL",
+    "status": "CLOSED",
+    "started_at": "2026-01-12T08:30:10.000Z",
+    "ended_at": "2026-01-12T08:33:00.000Z",
+    "message": "No valid reading for 310 s (last at 2026-01-12T08:25:00.000Z)"
+  },
+  {
+    "id": 4,
+    "device_id": "FREEZER_01",
+    "alert_type": "SENSOR_STUCK",
+    "severity": "WARNING",
+    "status": "CLOSED",
+    "started_at": "2026-01-12T08:48:00.000Z",
+    "ended_at": "2026-01-12T08:49:00.000Z",
+    "message": "8 identical readings of -20.4 °C — check the probe"
+  }
+]
