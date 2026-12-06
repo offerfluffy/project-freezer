@@ -34,6 +34,29 @@
         <p class="empty" id="no-active-alerts">Brak aktywnych alarmów.</p>
       </section>
 
+      <section class="card wide" aria-labelledby="chart-heading">
+        <h2 id="chart-heading">Temperatura w czasie</h2>
+        <ul class="legend" aria-label="Legenda wykresu">
+          <li><span class="key key-line"></span>Temperatura</li>
+          <li><span class="key key-door"></span>Drzwi otwarte</li>
+          <li><span class="key key-backfill"></span>Odczyt dostarczony z bufora</li>
+        </ul>
+        <div class="chart" id="chart"></div>
+      </section>
+
+      <section class="card wide" aria-labelledby="readings-heading">
+        <h2 id="readings-heading">Ostatnie odczyty</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Czas pomiaru</th><th class="num">Temperatura</th><th>Drzwi</th><th>Rodzaj</th><th class="num">Dotarł po</th></tr>
+            </thead>
+            <tbody id="readings"></tbody>
+          </table>
+        </div>
+        <p class="empty" id="no-readings">Brak odczytów.</p>
+      </section>
+
       <section class="card wide" aria-labelledby="history-heading">
         <h2 id="history-heading">Historia alarmów</h2>
         <div class="table-wrap">

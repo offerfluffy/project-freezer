@@ -12,6 +12,13 @@
   --critical: #b42318;
   --neutral: #5d6673;
   --radius: 10px;
+  /* chart tokens (dataviz reference palette; series/alarm pair validated for CVD, both modes) */
+  --series-1: #257de0;
+  --alarm: #dc3c3d;
+  --door: #fbb315;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --ink-2: #666666;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 15px;
 }
@@ -27,6 +34,10 @@
     --warn: #f0a33a;
     --critical: #ff6b5e;
     --neutral: #9aa3ae;
+    --series-1: #338ced;
+    --grid: #303030;
+    --axis: #474747;
+    --ink-2: #9c9c9c;
   }
 }
 
@@ -64,7 +75,7 @@ h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color
 .status-card[data-status='HIGH_TEMPERATURE'],
 .status-card[data-status='NO_DATA'] { --status-color: var(--critical); }
 .status-label { font-size: 1.5rem; font-weight: 650; color: var(--status-color, var(--neutral)); }
-.temperature { font-size: 3rem; font-weight: 300; font-variant-numeric: tabular-nums; margin: 0.25rem 0 1rem; }
+.temperature { font-size: 3rem; font-weight: 300; margin: 0.25rem 0 1rem; } /* proportional figures for a hero number */
 .facts { display: grid; gap: 0.4rem; margin: 0; }
 .facts div { display: flex; justify-content: space-between; gap: 1rem; border-top: 1px solid var(--border); padding-top: 0.4rem; }
 .facts dt { color: var(--muted); }
@@ -90,3 +101,37 @@ table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 th, td { text-align: left; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--border); white-space: nowrap; }
 th { color: var(--muted); font-weight: 600; }
 td.active { color: var(--critical); font-weight: 600; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.high { color: var(--critical); font-weight: 600; }
+
+/* --- temperature chart --- */
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart svg:focus-visible { outline: 2px solid var(--series-1); outline-offset: 4px; border-radius: 4px; }
+.chart .grid { stroke: var(--grid); stroke-width: 1; }
+.chart .baseline { stroke: var(--axis); stroke-width: 1; }
+.chart .tick, .chart .threshold-label, .chart .chart-empty { fill: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart .threshold-label { font-size: 12px; fill: var(--text); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.chart .alarm-zone { fill: var(--alarm); opacity: 0.06; }
+.chart .door-band { fill: var(--door); opacity: 0.2; }
+.chart .threshold-alarm { stroke: var(--alarm); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.chart .threshold-recovery { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.chart .temp-line { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .end-dot, .chart .focus-dot { fill: var(--series-1); stroke: var(--surface); stroke-width: 2; }
+.chart .backfill-dot { fill: var(--surface); stroke: var(--series-1); stroke-width: 2; }
+.chart .crosshair { stroke: var(--ink-2); stroke-width: 1; }
+.chart-tooltip {
+  position: absolute; pointer-events: none; display: grid; gap: 0.1rem; padding: 0.45rem 0.6rem;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.12); font-size: 0.8rem; white-space: nowrap;
+}
+.chart-tooltip[hidden] { display: none; }
+.chart-tooltip strong { font-size: 1rem; }
+.chart-tooltip span { color: var(--muted); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; list-style: none; margin: 0 0 0.6rem; padding: 0; font-size: 0.8rem; color: var(--ink-2); }
+.legend li { display: flex; align-items: center; gap: 0.4rem; }
+.key { display: inline-block; flex: none; }
+.key-line { width: 16px; height: 2px; border-radius: 1px; background: var(--series-1); }
+.key-door { width: 14px; height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--door) 35%, transparent); }
+.key-backfill { width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--series-1); }

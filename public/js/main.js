@@ -1,11 +1,15 @@
 // Dashboard entry point: initial load, live updates, and a 1 s clock for "… temu" texts.
 import { renderActiveAlerts, renderAlertHistory } from './alertsView.js';
 import { connectStream, getJson } from './api.js';
+import { TemperatureChart } from './chart.js';
+import { renderReadings } from './readingsView.js';
 import { renderStatus } from './statusView.js';
 
 const CONNECTION_LABELS = { open: 'Na żywo', connecting: 'Łączenie…', closed: 'Rozłączono' };
+const CHART_POINTS = 120; // 2 h at one reading per minute
 
-const view = { snapshot: null, history: [], activeKey: '' };
+const view = { snapshot: null, history: [], activeKey: '', readings: [] };
+const chart = new TemperatureChart(document.getElementById('chart'));
 
 /** Ids of the active alerts: when this changes, an alert opened or closed and the history is stale. */
 const activeKeyOf = (snapshot) => snapshot.active_alerts.map((a) => a.id).join(',');
@@ -19,32 +23,57 @@ function render() {
   renderAlertHistory(view.history, now);
 }
 
+function showReadings() {
+  chart.setReadings(view.readings);
+  renderReadings(view.readings);
+}
+
 async function refreshHistory() {
   view.history = await getJson('/alerts?limit=50');
   render();
 }
 
+async function refreshReadings() {
+  view.readings = (await getJson(`/measurements?limit=${CHART_POINTS}`)).reverse(); // API: newest first
+  showReadings();
+}
+
+/** A live reading; backfill can be older than what is shown, so keep the list sorted by measuring time. */
+function onMeasurement(m) {
+  if (view.readings.some((r) => r.message_id === m.message_id)) return;
+  view.readings.push(m);
+  view.readings.sort((a, b) => Date.parse(a.source_time) - Date.parse(b.source_time));
+  view.readings = view.readings.slice(-CHART_POINTS);
+  showReadings();
+}
+
 function onStatus(snapshot) {
   const key = activeKeyOf(snapshot);
   const changed = key !== view.activeKey;
+  const wasReset = Boolean(view.snapshot?.state.last_valid_at) && !snapshot.state.last_valid_at;
   view.snapshot = snapshot;
   view.activeKey = key;
   render();
   if (changed) refreshHistory().catch(console.error);
+  if (wasReset) refreshReadings().catch(console.error); // all data deleted (demo reset): clear the chart
 }
 
 function showConnection(state) {
   const pill = document.getElementById('connection');
   pill.dataset.state = state;
   pill.textContent = CONNECTION_LABELS[state];
-  if (state === 'open') refreshHistory().catch(console.error); // catch up on anything missed while away
+  if (state === 'open') {
+    // catch up on anything missed while disconnected
+    refreshHistory().catch(console.error);
+    refreshReadings().catch(console.error);
+  }
 }
 
 async function start() {
-  const [snapshot, history] = await Promise.all([getJson('/status'), getJson('/alerts?limit=50')]);
+  const [snapshot, history] = await Promise.all([getJson('/status'), getJson('/alerts?limit=50'), refreshReadings()]);
   view.history = history;
   onStatus(snapshot);
-  connectStream({ status: onStatus }, showConnection);
+  connectStream({ status: onStatus, measurement: onMeasurement }, showConnection);
   setInterval(render, 1000);
 }
 
