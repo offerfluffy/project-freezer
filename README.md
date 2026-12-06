@@ -53,7 +53,11 @@ docker compose -f docker-compose.yml -f docker-compose.demo.yml up --build
 
 Odczyty co 5 s zamiast 60 s, a wszystkie czasy reguł są podzielone przez 12 (drzwi: 10 s, brak danych: 25 s), więc scenariusze przebiegają tak samo jak w czasie rzeczywistym. Symulator odtwarza po kolei wszystkie scenariusze (`all`, około 4 minut). Włącza się też **panel demo** w przeglądarce: ręczne wysłanie odczytu, natychmiastowe sprawdzenie watchdoga i czyszczenie danych.
 
-Inny scenariusz: `SIM_SCENARIO=door-and-heat docker compose -f docker-compose.yml -f docker-compose.demo.yml up`.
+Inny scenariusz:
+
+```bash
+SIM_SCENARIO=door-and-heat docker compose -f docker-compose.yml -f docker-compose.demo.yml up
+```
 
 ## Scenariusze symulatora
 
@@ -72,7 +76,7 @@ Baza nadal działa w kontenerze, a backend i symulator na komputerze:
 ```bash
 npm ci
 npm run db:up                           # sam PostgreSQL z docker-compose.yml
-npm run dev                             # backend na http://localhost:3000, restart po zmianie kodu
+npm run dev                             # backend na :3000, restart po zmianie kodu
 npm run simulator -- door-and-heat      # w drugim terminalu
 ```
 
@@ -83,7 +87,7 @@ Szybszy symulator: `SIM_INTERVAL_MS=5000 npm run simulator -- all` (wtedy warto 
 PostgreSQL musi działać (`npm run db:up`). Testy tworzą własną bazę `<PGDATABASE>_test` i czyszczą ją przed każdym testem — dane z panelu zostają nietknięte.
 
 ```bash
-npm test                 # 90 testów: silnik reguł, API, bezpieczeństwo, symulator, panel, eksport
+npm test                 # 90 testów: reguły, API, bezpieczeństwo, symulator, panel
 npm run typecheck        # kontrola typów TypeScript
 npm run scan:secrets     # szuka haseł i kluczy w plikach repozytorium
 ```
