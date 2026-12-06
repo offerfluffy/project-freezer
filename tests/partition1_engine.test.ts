@@ -1,8 +1,7 @@
-import pg from 'pg';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { FreezerRuleEngine } from '../src/engine/ruleEngine.js';
 import { PostgresStore } from '../src/storage/adapters/postgres/postgresStore.js';
-import { emptyTables, testDbSettings } from './helpers/testDatabase.js';
+import { testDbSettings } from './helpers/testDatabase.js';
 
 const DEVICE = 'FREEZER_01';
 const at = (time: string) => `2026-11-04T${time}.000Z`;
@@ -15,7 +14,6 @@ function packet(id: string, time: string, temperature_c: number, door_state = 'C
 /** LAB 02 scenarios and LAB 08 safeguards, run against the PostgreSQL test database. */
 describe('Rule engine on PostgreSQL — LAB 02 scenarios and LAB 08 safeguards', () => {
   const store = new PostgresStore(testDbSettings());
-  const admin = new pg.Pool(testDbSettings());
   const engine = new FreezerRuleEngine(store);
 
   /** Delivers a packet 1 s after it was measured (normal live traffic). */
@@ -23,12 +21,9 @@ describe('Rule engine on PostgreSQL — LAB 02 scenarios and LAB 08 safeguards',
   const activeTypes = async () => (await store.getActiveAlerts(DEVICE)).map((a) => a.alert_type).sort();
   const allAlerts = () => store.getAlerts(DEVICE, 100);
 
-  beforeEach(() => emptyTables(admin));
+  beforeEach(() => store.clearAll());
 
-  afterAll(async () => {
-    await store.close();
-    await admin.end();
-  });
+  afterAll(() => store.close());
 
   it('7.1 Normal operation: two cold readings → NORMAL, 2 rows, no alerts', async () => {
     const first = await send(packet('a1', '09:00:00', -20.4));

@@ -1,4 +1,3 @@
-import pg from 'pg';
 import { PostgresSettings, loadConfig } from '../../src/config.js';
 
 /**
@@ -13,9 +12,4 @@ export function testDbSettings(): PostgresSettings {
     throw new Error('PGTEST_DATABASE must differ from PGDATABASE: the tests delete all rows');
   }
   return { ...app, database };
-}
-
-/** Deletes every row and resets the id counters, so each test starts from an empty database. */
-export async function emptyTables(db: pg.Pool): Promise<void> {
-  await db.query('TRUNCATE measurements, device_state, alerts, rejected_messages RESTART IDENTITY');
 }

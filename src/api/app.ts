@@ -4,21 +4,29 @@ import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import { AppConfig } from '../config.js';
 import { FreezerRuleEngine } from '../engine/ruleEngine.js';
-import { TelemetryRepository } from '../storage/telemetryStore.js';
+import { TelemetryStore } from '../storage/telemetryStore.js';
+import { demoRoutes } from './demoRoutes.js';
 import { errorHandler } from './errors.js';
+import { LiveFeed } from './liveFeed.js';
 import { readRoutes } from './readRoutes.js';
+import { streamRoutes } from './streamRoutes.js';
 import { telemetryRoutes } from './telemetryRoutes.js';
 
 export interface ApiDeps {
   config: AppConfig;
-  repo: TelemetryRepository;
+  store: TelemetryStore;
   engine: FreezerRuleEngine;
+  feed: LiveFeed;
   /** Requests per minute per client IP (default 600: a 1 s simulator plus a busy dashboard). */
   rateLimitPerMinute?: number;
+  /** Open /stream connections allowed at once (default 20). */
+  maxStreamClients?: number;
 }
 
 /** Builds the Express app without starting it, so tests can call it directly. */
-export function createApp({ config, repo, engine, rateLimitPerMinute = 600 }: ApiDeps): Express {
+export function createApp(deps: ApiDeps): Express {
+  const { config, store, engine, feed, rateLimitPerMinute = 600, maxStreamClients = 20 } = deps;
+  const deviceId = config.rules.deviceId;
   const app = express();
 
   app.use(helmet()); // security headers (CSP, nosniff, frame-ancestors, ...) and no X-Powered-By
@@ -33,8 +41,10 @@ export function createApp({ config, repo, engine, rateLimitPerMinute = 600 }: Ap
     })
   );
 
-  app.use('/api/v1', telemetryRoutes(engine, config.deviceToken));
-  app.use('/api/v1', readRoutes(repo, config.rules.deviceId));
+  app.use('/api/v1', telemetryRoutes(engine, feed, config.deviceToken));
+  app.use('/api/v1', readRoutes(store, deviceId));
+  app.use('/api/v1', streamRoutes(feed, store, deviceId, maxStreamClients));
+  if (config.demoMode) app.use('/api/v1/demo', demoRoutes(engine, store, feed, deviceId));
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'NOT_FOUND' });

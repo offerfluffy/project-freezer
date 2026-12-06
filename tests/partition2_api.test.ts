@@ -1,17 +1,18 @@
-import pg from 'pg';
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/api/app.js';
+import { LiveFeed } from '../src/api/liveFeed.js';
 import { loadConfig } from '../src/config.js';
 import { FreezerRuleEngine } from '../src/engine/ruleEngine.js';
 import { PostgresStore } from '../src/storage/adapters/postgres/postgresStore.js';
-import { emptyTables, testDbSettings } from './helpers/testDatabase.js';
+import { testDbSettings } from './helpers/testDatabase.js';
 
 const KEY = 'test-device-key';
 const config = { ...loadConfig(), deviceToken: KEY, postgres: testDbSettings() };
 const store = new PostgresStore(config.postgres);
-const admin = new pg.Pool(config.postgres);
-const app = createApp({ config, repo: store, engine: new FreezerRuleEngine(store, config.rules) });
+const engine = new FreezerRuleEngine(store, config.rules);
+const feed = new LiveFeed(store, config.rules.deviceId);
+const app = createApp({ config, store, engine, feed });
 
 /** A valid packet measured `ageSec` seconds ago (the API stamps receive time itself). */
 const packet = (id: string, temperature_c = -20.4, ageSec = 1) => ({
@@ -29,13 +30,10 @@ const post = (body: unknown, key: string | null = KEY) => {
   return key === null ? req.send(body as object) : req.set('X-Device-Key', key).send(body as object);
 };
 
-afterAll(async () => {
-  await store.close();
-  await admin.end();
-});
+afterAll(() => store.close());
 
 describe('HTTP API — POST /api/v1/telemetry', () => {
-  beforeEach(() => emptyTables(admin));
+  beforeEach(() => store.clearAll());
 
   it('accepts a valid packet with the device key (202) and stores it', async () => {
     const res = await post(packet('m1'));
@@ -70,7 +68,7 @@ describe('HTTP API — POST /api/v1/telemetry', () => {
 });
 
 describe('HTTP API — read endpoints', () => {
-  beforeEach(() => emptyTables(admin));
+  beforeEach(() => store.clearAll());
 
   it('reports WAITING_FOR_EVALUATION before any data, then the live state', async () => {
     const before = await request(app).get('/api/v1/status');
@@ -110,7 +108,7 @@ describe('HTTP API — failures', () => {
   it('turns a database error inside an async handler into a JSON 500 (Express 5)', async () => {
     const brokenRepo = Object.create(store) as PostgresStore;
     brokenRepo.getState = () => Promise.reject(new Error('connection refused'));
-    const brokenApp = createApp({ config, repo: brokenRepo, engine: new FreezerRuleEngine(store, config.rules) });
+    const brokenApp = createApp({ config, store: brokenRepo, engine, feed });
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     const res = await request(brokenApp).get('/api/v1/status');

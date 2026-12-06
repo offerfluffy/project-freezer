@@ -1,4 +1,4 @@
-import { DeviceState, RejectionReason, RulesConfig } from '../types.js';
+import { DeviceState, Measurement, RejectionReason, RulesConfig } from '../types.js';
 import { TelemetryRepository, TelemetryStore } from '../storage/telemetryStore.js';
 import { ReadingEvaluator } from './readingEvaluator.js';
 import { validateTelemetry } from './validator.js';
@@ -7,7 +7,8 @@ export interface IngestResult {
   accepted: boolean;
   reason?: RejectionReason;
   isBackfill?: boolean;
-  state?: DeviceState;
+  measurement?: Measurement; // the stored reading, when accepted
+  state?: DeviceState; // the new device state, for live (non-backfill) readings
 }
 
 /**
@@ -34,10 +35,10 @@ export class TelemetryIngestor {
       await repo.insertMeasurement(m);
 
       // LAB 08: late readings from the buffer fill the history but never raise or close live alerts
-      if (m.is_backfill) return { accepted: true, isBackfill: true };
+      if (m.is_backfill) return { accepted: true, isBackfill: true, measurement: m };
 
       const state = await new ReadingEvaluator(repo, this.rules).evaluate(m);
-      return { accepted: true, isBackfill: false, state };
+      return { accepted: true, isBackfill: false, measurement: m, state };
     });
   }
 }

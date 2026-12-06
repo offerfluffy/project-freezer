@@ -31,6 +31,10 @@ export class PostgresStore extends PostgresRepository implements TelemetryStore 
     await this.pool.end();
   }
 
+  async clearAll(): Promise<void> {
+    await this.pool.query('TRUNCATE measurements, device_state, alerts, rejected_messages RESTART IDENTITY');
+  }
+
   async withDeviceLock<T>(deviceId: string, work: (repo: TelemetryRepository) => Promise<T>): Promise<T> {
     const client = await this.pool.connect();
     let broken: Error | undefined;

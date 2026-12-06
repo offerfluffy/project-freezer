@@ -40,6 +40,8 @@ export interface TelemetryStore extends TelemetryRepository {
   /** Connects and creates the schema if it does not exist yet. */
   init(): Promise<void>;
   close(): Promise<void>;
+  /** Deletes all stored data (demo reset and tests). */
+  clearAll(): Promise<void>;
 
   /**
    * Runs `work` as one transaction while holding an exclusive lock on the device.

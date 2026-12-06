@@ -1,7 +1,7 @@
 import { Request, Response, Router } from 'express';
 import { z } from 'zod';
 import { TelemetryRepository } from '../storage/telemetryStore.js';
-import { initialState } from '../types.js';
+import { readStatus } from './liveFeed.js';
 
 const LimitQuery = z.object({
   limit: z.coerce.number().int().min(1).max(1000).default(100),
@@ -20,8 +20,7 @@ export function readRoutes(repo: TelemetryRepository, deviceId: string): Router 
   const router = Router();
 
   router.get('/status', async (_req, res) => {
-    const [state, activeAlerts] = await Promise.all([repo.getState(deviceId), repo.getActiveAlerts(deviceId)]);
-    res.json({ state: state ?? initialState(deviceId), active_alerts: activeAlerts });
+    res.json(await readStatus(repo, deviceId));
   });
 
   router.get('/measurements', async (req, res) => {

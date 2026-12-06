@@ -38,6 +38,8 @@ export interface AppConfig {
   deviceToken: string;
   dbDriver: DbDriver;
   postgres: PostgresSettings;
+  /** Enables /api/v1/demo (inject readings, reset data). Local presentations only. */
+  demoMode: boolean;
   rules: RulesConfig;
 }
 
@@ -60,6 +62,7 @@ export function loadConfig(): AppConfig {
     allowedOrigin: env('ALLOWED_ORIGIN', 'http://localhost:3000'),
     deviceToken: env('DEVICE_INGEST_TOKEN'),
     dbDriver: dbDriver(),
+    demoMode: env('DEMO_MODE') === 'true',
     // Standard libpq variable names, so psql and the app share one .env
     postgres: {
       host: env('PGHOST', 'localhost'),
