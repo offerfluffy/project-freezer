@@ -1,19 +1,25 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { DeviceWatchdog } from '../src/engine/deviceWatchdog.js';
 import { FreezerRuleEngine } from '../src/engine/ruleEngine.js';
+import { TelemetryIngestor } from '../src/engine/telemetryIngestor.js';
 import { InMemoryTelemetryRepository } from './helpers/inMemoryRepository.js';
 
-describe('Partition 1 — Core Rule Engine (LAB 02) & Forensics Safeguards (LAB 08)', () => {
+describe('Partition 1 — TelemetryIngestor, DeviceWatchdog & RuleEngine Facade', () => {
   let repo: InMemoryTelemetryRepository;
+  let ingestor: TelemetryIngestor;
+  let watchdog: DeviceWatchdog;
   let engine: FreezerRuleEngine;
 
   beforeEach(async () => {
     repo = new InMemoryTelemetryRepository();
     await repo.init();
     engine = new FreezerRuleEngine(repo, { allowedDeviceId: 'FREEZER_01' });
+    ingestor = engine.ingestor;
+    watchdog = engine.watchdog;
   });
 
-  it('Scenario 7.1: Normal operation (-20.4 C at 09:00, -20.1 C at 09:01, CLOSED) -> NORMAL, 2 rows, 0 active alerts', async () => {
-    const r1 = await engine.ingest(
+  it('Scenario 7.1 (TelemetryIngestor): Normal operation -> NORMAL, 2 rows, 0 active alerts', async () => {
+    const r1 = await ingestor.ingest(
       {
         message_id: 'msg-71-1',
         device_id: 'FREEZER_01',
@@ -29,7 +35,7 @@ describe('Partition 1 — Core Rule Engine (LAB 02) & Forensics Safeguards (LAB 
     expect(r1.state.status).toBe('WAITING_FOR_EVALUATION');
     expect(r1.activeAlerts).toHaveLength(0);
 
-    const r2 = await engine.ingest(
+    const r2 = await ingestor.ingest(
       {
         message_id: 'msg-71-2',
         device_id: 'FREEZER_01',
@@ -50,8 +56,8 @@ describe('Partition 1 — Core Rule Engine (LAB 02) & Forensics Safeguards (LAB 
     expect(count).toBe(2);
   });
 
-  it('Scenario 7.2 & Rule 3: Door OPEN > 2 min, 3 high-temp readings (no duplicates), and 3x <= -18 C hysteresis recovery', async () => {
-    await engine.ingest(
+  it('Scenario 7.2 & Rule 3 (TelemetryIngestor + DeviceWatchdog): Door > 2 min, high-temp hysteresis, and 3x <= -18 C recovery', async () => {
+    await ingestor.ingest(
       {
         message_id: 'msg-72-open',
         device_id: 'FREEZER_01',
@@ -63,11 +69,11 @@ describe('Partition 1 — Core Rule Engine (LAB 02) & Forensics Safeguards (LAB 
       new Date('2026-11-04T10:00:01Z')
     );
 
-    const wd = await engine.evaluateWatchdog(new Date('2026-11-04T10:02:01Z'));
+    const wd = await watchdog.evaluate(new Date('2026-11-04T10:02:01Z'));
     expect(wd.state.status).toBe('DOOR_OPEN');
     expect(wd.activeAlerts.map((a) => a.alert_type)).toEqual(['DOOR_OPEN']);
 
-    const t1 = await engine.ingest(
+    const t1 = await ingestor.ingest(
       {
         message_id: 'msg-72-t1',
         device_id: 'FREEZER_01',
@@ -80,7 +86,7 @@ describe('Partition 1 — Core Rule Engine (LAB 02) & Forensics Safeguards (LAB 
     );
     expect(t1.activeAlerts.map((a) => a.alert_type)).toEqual(['DOOR_OPEN']);
 
-    const t2 = await engine.ingest(
+    const t2 = await ingestor.ingest(
       {
         message_id: 'msg-72-t2',
         device_id: 'FREEZER_01',
@@ -94,8 +100,7 @@ describe('Partition 1 — Core Rule Engine (LAB 02) & Forensics Safeguards (LAB 
     expect(t2.state.status).toBe('HIGH_TEMPERATURE');
     expect(t2.activeAlerts).toHaveLength(2);
 
-    // 3rd high reading updates history without creating duplicate alert
-    const t3 = await engine.ingest(
+    const t3 = await ingestor.ingest(
       {
         message_id: 'msg-72-t3',
         device_id: 'FREEZER_01',
@@ -108,8 +113,7 @@ describe('Partition 1 — Core Rule Engine (LAB 02) & Forensics Safeguards (LAB 
     );
     expect(t3.activeAlerts).toHaveLength(2);
 
-    // Close door and cool down: 3 consecutive readings <= -18 C close HIGH_TEMPERATURE
-    const c1 = await engine.ingest(
+    const c1 = await ingestor.ingest(
       {
         message_id: 'msg-72-c1',
         device_id: 'FREEZER_01',
@@ -122,7 +126,7 @@ describe('Partition 1 — Core Rule Engine (LAB 02) & Forensics Safeguards (LAB 
     );
     expect(c1.activeAlerts.map((a) => a.alert_type)).toEqual(['HIGH_TEMPERATURE']);
 
-    await engine.ingest(
+    await ingestor.ingest(
       {
         message_id: 'msg-72-c2',
         device_id: 'FREEZER_01',
@@ -134,7 +138,7 @@ describe('Partition 1 — Core Rule Engine (LAB 02) & Forensics Safeguards (LAB 
       new Date('2026-11-04T10:07:01Z')
     );
 
-    const c3 = await engine.ingest(
+    const c3 = await ingestor.ingest(
       {
         message_id: 'msg-72-c3',
         device_id: 'FREEZER_01',
@@ -149,8 +153,8 @@ describe('Partition 1 — Core Rule Engine (LAB 02) & Forensics Safeguards (LAB 
     expect(c3.state.status).toBe('NORMAL');
   });
 
-  it('Scenario 7.3: Missing data > 5 min (11:05:01) preserves last_valid_at and restarts evaluation cleanly on reconnect (11:07)', async () => {
-    await engine.ingest(
+  it('Scenario 7.3 (DeviceWatchdog -> TelemetryIngestor): NO_DATA after > 5 min and clean reset on reconnect', async () => {
+    await ingestor.ingest(
       {
         message_id: 'msg-73-pre',
         device_id: 'FREEZER_01',
@@ -162,12 +166,12 @@ describe('Partition 1 — Core Rule Engine (LAB 02) & Forensics Safeguards (LAB 
       new Date('2026-11-04T11:00:01Z')
     );
 
-    const wd = await engine.evaluateWatchdog(new Date('2026-11-04T11:05:01Z'));
+    const wd = await watchdog.evaluate(new Date('2026-11-04T11:05:01Z'));
     expect(wd.state.status).toBe('NO_DATA');
     expect(wd.state.last_valid_at).toBe('2026-11-04T11:00:00.000Z');
     expect(wd.activeAlerts.map((a) => a.alert_type)).toEqual(['NO_DATA']);
 
-    const post1 = await engine.ingest(
+    const post1 = await ingestor.ingest(
       {
         message_id: 'msg-73-post1',
         device_id: 'FREEZER_01',
@@ -182,7 +186,7 @@ describe('Partition 1 — Core Rule Engine (LAB 02) & Forensics Safeguards (LAB 
     expect(post1.activeAlerts).toHaveLength(0);
   });
 
-  it('LAB 08 safeguards: message_id deduplication, is_cached=true rejection, is_valid=false rejection, and backfill classification', async () => {
+  it('LAB 08 safeguards: message_id deduplication, is_cached=true rejection, and backfill classification', async () => {
     await engine.ingest(
       {
         message_id: 'msg-lab08-1',
