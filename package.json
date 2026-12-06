@@ -17,6 +17,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "export:data": "tsx src/scripts/exportDemoData.ts",
+    "scan:secrets": "tsx src/scripts/scanSecrets.ts",
     "db:up": "docker compose up -d --wait postgres"
   },
   "dependencies": {
