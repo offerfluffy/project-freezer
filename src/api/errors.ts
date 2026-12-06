@@ -1,5 +1,12 @@
 import { ErrorRequestHandler } from 'express';
 
+const BODY_ERRORS: Record<string, { status: number; body: object }> = {
+  'entity.parse.failed': { status: 400, body: { error: 'MALFORMED_PAYLOAD', detail: 'Body is not valid JSON' } },
+  'entity.too.large': { status: 413, body: { error: 'PAYLOAD_TOO_LARGE' } },
+  'charset.unsupported': { status: 415, body: { error: 'UNSUPPORTED_MEDIA_TYPE', detail: 'Send UTF-8 JSON' } },
+  'encoding.unsupported': { status: 415, body: { error: 'UNSUPPORTED_MEDIA_TYPE', detail: 'Unsupported Content-Encoding' } },
+};
+
 /**
  * Answers JSON for every failure; internal details stay in the server log, never in the response.
  * Express 5 also routes rejected promises from async handlers here.
@@ -11,13 +18,14 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     res.end();
     return;
   }
-  // Errors raised by express.json(): invalid JSON (400) or a body over the size limit (413)
-  if (err?.type === 'entity.parse.failed') {
-    res.status(400).json({ error: 'MALFORMED_PAYLOAD', detail: 'Body is not valid JSON' });
+  // Client errors raised by express.json() (body-parser): the request is at fault, so a 4xx
+  const client = BODY_ERRORS[err?.type as string];
+  if (client) {
+    res.status(client.status).json(client.body);
     return;
   }
-  if (err?.type === 'entity.too.large') {
-    res.status(413).json({ error: 'PAYLOAD_TOO_LARGE' });
+  if (err?.expose && err.status >= 400 && err.status < 500) {
+    res.status(err.status).json({ error: 'BAD_REQUEST' }); // e.g. request.aborted, request.size.invalid
     return;
   }
   console.error('[api] unhandled error:', err);
