@@ -39,7 +39,10 @@ const RULES: Rule[] = [
 ];
 
 /** Values that are obviously not real: variables, templates, examples and the test-only keys. */
-const PLACEHOLDER = /^(?:\$\{?[\w:?-]*\}?|<[^>]*>|%[\w]+%|\{\{.*\}\}|(?:change-?me|example|placeholder|dummy|your|replace|redacted|xxx|\*\*\*)\S*|test-[\w-]*|smoke-key|sim-key)$/i;
+const PLACEHOLDER = /^(?:\$\{[^}]*\}|\$\w+|<[^>]*>|%[\w]+%|\{\{.*\}\}|(?:change-?me|example|placeholder|dummy|your|replace|redacted|xxx|\*\*\*)\S*|test-[\w-]*|smoke-key|sim-key)$/i;
+
+/** A dependency version ("js-tokens": "^9.0.1"), not a token. */
+const VERSION = /^[\^~>=<]*\d+\.\d+[\w.+-]*$/;
 
 /** Also skips plain code references such as `env('DEVICE_INGEST_TOKEN')` or `config.deviceToken`. */
 const CODE_REFERENCE = /^(?:[A-Z][A-Z0-9_]*|[a-z][\w]*(?:\.[\w]+)+|[a-z][a-zA-Z0-9]*)$/;
@@ -57,7 +60,7 @@ export function scanText(text: string, file: string): Finding[] {
       if (!match) continue;
       const value = match[1] ?? match[0];
       if (rule.id === 'assigned-secret' || rule.id === 'url-credentials') {
-        if (PLACEHOLDER.test(value) || CODE_REFERENCE.test(value)) continue;
+        if (PLACEHOLDER.test(value) || CODE_REFERENCE.test(value) || VERSION.test(value)) continue;
       }
       if (seen.has(rule.id)) continue;
       seen.add(rule.id);
