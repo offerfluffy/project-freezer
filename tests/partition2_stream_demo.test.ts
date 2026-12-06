@@ -64,6 +64,7 @@ beforeEach(() => store.clearAll());
 afterAll(async () => {
   for (const { server, feed } of servers) {
     feed.endAll();
+    server.closeAllConnections(); // idle keep-alive sockets from fetch
     await new Promise((resolve) => server.close(resolve));
   }
   await store.close();
