@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Panel technika laboratoryjnego — FREEZER_01</title>
+    <link rel="stylesheet" href="/css/style.css" />
+    <script type="module" src="/js/main.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <h1>Panel technika laboratoryjnego</h1>
+        <p class="subtitle">Zamrażarka próbek biologicznych <strong id="device-id">FREEZER_01</strong></p>
+      </div>
+      <p class="connection" id="connection" data-state="connecting" role="status">Łączenie…</p>
+    </header>
+
+    <main class="grid">
+      <section class="card status-card" id="status-card" data-status="WAITING_FOR_EVALUATION" aria-labelledby="status-heading">
+        <h2 id="status-heading">Stan urządzenia</h2>
+        <p class="status-label" id="status-label">—</p>
+        <p class="temperature" id="temperature">— °C</p>
+        <dl class="facts">
+          <div><dt>Drzwi</dt><dd id="door">—</dd></div>
+          <div><dt>Ostatni odczyt</dt><dd id="last-reading">—</dd></div>
+          <div><dt>Ważne odczyty od startu</dt><dd id="valid-count">—</dd></div>
+        </dl>
+      </section>
+
+      <section class="card" aria-labelledby="active-heading">
+        <h2 id="active-heading">Aktywne alarmy</h2>
+        <ul class="alert-list" id="active-alerts"></ul>
+        <p class="empty" id="no-active-alerts">Brak aktywnych alarmów.</p>
+      </section>
+
+      <section class="card wide" aria-labelledby="history-heading">
+        <h2 id="history-heading">Historia alarmów</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Alarm</th><th>Poziom</th><th>Początek</th><th>Koniec</th><th>Czas trwania</th></tr>
+            </thead>
+            <tbody id="alert-history"></tbody>
+          </table>
+        </div>
+        <p class="empty" id="no-history">Brak alarmów w historii.</p>
+      </section>
+    </main>
+
+    <template id="active-alert-template">
+      <li class="alert-item">
+        <span class="badge"></span>
+        <div>
+          <p class="alert-title"></p>
+          <p class="alert-meta"></p>
+        </div>
+      </li>
+    </template>
+  </body>
+</html>

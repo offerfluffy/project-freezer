@@ -1,4 +1,5 @@
 import cors from 'cors';
+import { fileURLToPath } from 'node:url';
 import express, { Express } from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
@@ -11,6 +12,9 @@ import { LiveFeed } from './liveFeed.js';
 import { readRoutes } from './readRoutes.js';
 import { streamRoutes } from './streamRoutes.js';
 import { telemetryRoutes } from './telemetryRoutes.js';
+
+/** Technician dashboard (static files, no build step): src/api → ../../public, same from dist/api. */
+const PUBLIC_DIR = fileURLToPath(new URL('../../public', import.meta.url));
 
 export interface ApiDeps {
   config: AppConfig;
@@ -29,7 +33,18 @@ export function createApp(deps: ApiDeps): Express {
   const deviceId = config.rules.deviceId;
   const app = express();
 
-  app.use(helmet()); // security headers (CSP, nosniff, frame-ancestors, ...) and no X-Powered-By
+  // Security headers (CSP, nosniff, frame-ancestors, ...) and no X-Powered-By.
+  // The dashboard loads only its own files: no inline scripts or styles, no third-party hosts.
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          'style-src': ["'self'"],
+          'upgrade-insecure-requests': null, // served over plain HTTP on localhost
+        },
+      },
+    })
+  );
   app.use(cors({ origin: config.allowedOrigin }));
   app.use(
     rateLimit({
@@ -45,6 +60,7 @@ export function createApp(deps: ApiDeps): Express {
   app.use('/api/v1', readRoutes(store, deviceId));
   app.use('/api/v1', streamRoutes(feed, store, deviceId, maxStreamClients));
   if (config.demoMode) app.use('/api/v1/demo', demoRoutes(engine, store, feed, deviceId));
+  app.use(express.static(PUBLIC_DIR));
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'NOT_FOUND' });
