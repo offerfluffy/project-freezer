@@ -1,0 +1,19 @@
+# Demo speed for presentations: time runs 12× faster, everything else is unchanged.
+#   docker compose -f docker-compose.yml -f docker-compose.demo.yml up --build
+# Readings every 5 s instead of 60 s, and every time-based rule divided by the same factor 12,
+# so each scenario plays out exactly as in real time (a full `all` run takes about 4 minutes).
+# Also turns on the dashboard demo controls (/api/v1/demo).
+
+services:
+  backend:
+    environment:
+      DEMO_MODE: "true"
+      DOOR_OPEN_MAX_SEC: 10 # 120 s / 12
+      NO_DATA_TIMEOUT_SEC: 25 # 300 s / 12
+      MAX_FRESHNESS_SEC: 10 # 120 s / 12: buffered readings older than this arrive as backfill
+      WATCHDOG_INTERVAL_MS: 1000 # ~10 s / 12
+
+  simulator:
+    environment:
+      SIM_INTERVAL_MS: 5000 # 60 s / 12
+      SIM_SCENARIO: ${SIM_SCENARIO:-all}

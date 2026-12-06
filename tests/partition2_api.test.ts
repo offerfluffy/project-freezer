@@ -117,4 +117,13 @@ describe('HTTP API — failures', () => {
     expect(log).toHaveBeenCalled();
     log.mockRestore();
   });
+
+  it('reports health 200 while the database answers, 503 when it does not', async () => {
+    expect((await request(app).get('/api/v1/health')).body).toEqual({ status: 'ok' });
+
+    const brokenRepo = Object.create(store) as PostgresStore;
+    brokenRepo.getState = () => Promise.reject(new Error('connection refused'));
+    const res = await request(createApp({ config, store: brokenRepo, engine, feed })).get('/api/v1/health');
+    expect(res.status).toBe(503);
+  });
 });

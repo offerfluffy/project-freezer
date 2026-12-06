@@ -78,6 +78,7 @@ export function loadConfig(): AppConfig {
       doorOpenMaxSec: num('DOOR_OPEN_MAX_SEC', DEFAULT_RULES.doorOpenMaxSec),
       noDataTimeoutSec: num('NO_DATA_TIMEOUT_SEC', DEFAULT_RULES.noDataTimeoutSec),
       watchdogIntervalMs: num('WATCHDOG_INTERVAL_MS', DEFAULT_RULES.watchdogIntervalMs),
+      maxFreshnessSec: num('MAX_FRESHNESS_SEC', DEFAULT_RULES.maxFreshnessSec),
     },
   };
 }

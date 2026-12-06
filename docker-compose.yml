@@ -1,5 +1,13 @@
-# Local stack. For now only the database; the backend and simulator services come in Partition 2.
-# Credentials are read from .env (copy .env.example) — never written here.
+# Local stack: PostgreSQL + backend API + device simulator.
+#   docker compose up --build                                          (real time, readings every 60 s)
+#   docker compose -f docker-compose.yml -f docker-compose.demo.yml up --build   (demo speed)
+# Values come from .env (copy .env.example) — no secrets are written here.
+# Every port is bound to 127.0.0.1: nothing is reachable from other machines.
+
+x-app: &app
+  build: .
+  image: freezer-iot-monitor:local
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -8,7 +16,7 @@ services:
       POSTGRES_USER: ${PGUSER:-iot_app}
       POSTGRES_PASSWORD: ${PGPASSWORD:?set PGPASSWORD in .env}
     ports:
-      - "127.0.0.1:${PGPORT:-5432}:5432" # reachable from this machine only
+      - "127.0.0.1:${PGPORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -16,6 +24,52 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  backend:
+    <<: *app
+    environment:
+      PORT: 3000
+      ALLOWED_ORIGIN: ${ALLOWED_ORIGIN:-http://localhost:3000}
+      DEVICE_ID: ${DEVICE_ID:-FREEZER_01}
+      DEVICE_INGEST_TOKEN: ${DEVICE_INGEST_TOKEN:-} # required: the backend refuses to start without it
+      DEMO_MODE: ${DEMO_MODE:-false}
+      DB_DRIVER: postgres
+      PGHOST: postgres # the database container, not localhost
+      PGPORT: 5432
+      PGDATABASE: ${PGDATABASE:-freezer_iot}
+      PGUSER: ${PGUSER:-iot_app}
+      PGPASSWORD: ${PGPASSWORD:-}
+      # Optional rule timings (empty = LAB 02 defaults); docker-compose.demo.yml shortens them
+      DOOR_OPEN_MAX_SEC: ${DOOR_OPEN_MAX_SEC:-}
+      NO_DATA_TIMEOUT_SEC: ${NO_DATA_TIMEOUT_SEC:-}
+      WATCHDOG_INTERVAL_MS: ${WATCHDOG_INTERVAL_MS:-}
+      MAX_FRESHNESS_SEC: ${MAX_FRESHNESS_SEC:-}
+    ports:
+      - "127.0.0.1:${PORT:-3000}:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/api/v1/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  simulator:
+    <<: *app
+    command: ["node", "dist/simulator/cli.js"]
+    environment:
+      API_URL: http://backend:3000
+      DEVICE_ID: ${DEVICE_ID:-FREEZER_01}
+      DEVICE_INGEST_TOKEN: ${DEVICE_INGEST_TOKEN:-}
+      SIM_SCENARIO: ${SIM_SCENARIO:-normal}
+      SIM_INTERVAL_MS: ${SIM_INTERVAL_MS:-60000}
+      SIM_LOOP: ${SIM_LOOP:-true}
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: on-failure
 
 volumes:
   pgdata:

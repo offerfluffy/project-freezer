@@ -19,6 +19,16 @@ function readLimit(req: Request, res: Response): number | null {
 export function readRoutes(repo: TelemetryRepository, deviceId: string): Router {
   const router = Router();
 
+  /** Liveness for Docker: answers 200 only while the database responds. */
+  router.get('/health', async (_req, res) => {
+    try {
+      await repo.getState(deviceId);
+      res.json({ status: 'ok' });
+    } catch {
+      res.status(503).json({ status: 'database unavailable' });
+    }
+  });
+
   router.get('/status', async (_req, res) => {
     res.json(await readStatus(repo, deviceId));
   });
