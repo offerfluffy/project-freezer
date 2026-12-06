@@ -1,6 +1,6 @@
 import pg from 'pg';
 import request from 'supertest';
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/api/app.js';
 import { loadConfig } from '../src/config.js';
 import { FreezerRuleEngine } from '../src/engine/ruleEngine.js';
@@ -103,5 +103,20 @@ describe('HTTP API — read endpoints', () => {
     expect(missing.headers['x-content-type-options']).toBe('nosniff');
     expect(missing.headers['content-security-policy']).toBeDefined();
     expect(missing.headers['x-powered-by']).toBeUndefined();
+  });
+});
+
+describe('HTTP API — failures', () => {
+  it('turns a database error inside an async handler into a JSON 500 (Express 5)', async () => {
+    const brokenRepo = Object.create(store) as PostgresStore;
+    brokenRepo.getState = () => Promise.reject(new Error('connection refused'));
+    const brokenApp = createApp({ config, repo: brokenRepo, engine: new FreezerRuleEngine(store, config.rules) });
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const res = await request(brokenApp).get('/api/v1/status');
+    expect(res.status).toBe(500);
+    expect(res.body).toEqual({ error: 'INTERNAL_ERROR' }); // no internal details leak
+    expect(log).toHaveBeenCalled();
+    log.mockRestore();
   });
 });

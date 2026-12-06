@@ -1,7 +1,6 @@
 import express, { Router } from 'express';
 import { FreezerRuleEngine } from '../engine/ruleEngine.js';
 import { requireDeviceKey } from './deviceAuth.js';
-import { asyncHandler } from './errors.js';
 
 /**
  * POST /api/v1/telemetry — the only write endpoint, for the device (or simulator).
@@ -18,7 +17,7 @@ export function telemetryRoutes(engine: FreezerRuleEngine, deviceKey: string): R
     '/telemetry',
     requireDeviceKey(deviceKey), // before body parsing: unauthenticated bodies are never read
     express.json({ limit: '8kb' }),
-    asyncHandler(async (req, res) => {
+    async (req, res) => {
       if (!req.is('application/json')) {
         res.status(415).json({ error: 'UNSUPPORTED_MEDIA_TYPE', detail: 'Send Content-Type: application/json' });
         return;
@@ -30,7 +29,7 @@ export function telemetryRoutes(engine: FreezerRuleEngine, deviceKey: string): R
       } else {
         res.status(result.reason === 'DUPLICATE_MESSAGE_ID' ? 409 : 422).json({ accepted: false, reason: result.reason });
       }
-    })
+    }
   );
 
   return router;
