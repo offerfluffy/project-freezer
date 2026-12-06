@@ -1,5 +1,4 @@
 import { AppConfig, DbDriver } from '../config.js';
-import { InMemoryStore } from './adapters/memory/inMemoryStore.js';
 import { PostgresStore } from './adapters/postgres/postgresStore.js';
 import { TelemetryStore } from './telemetryStore.js';
 
@@ -9,7 +8,6 @@ import { TelemetryStore } from './telemetryStore.js';
  */
 const ADAPTERS: Record<DbDriver, (config: AppConfig) => TelemetryStore> = {
   postgres: (config) => new PostgresStore(config.postgres),
-  memory: () => new InMemoryStore(),
 };
 
 /** Builds the store selected by DB_DRIVER. Call init() on it before use. */

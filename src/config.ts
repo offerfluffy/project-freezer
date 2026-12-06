@@ -21,7 +21,7 @@ export const DEFAULT_RULES: RulesConfig = {
 };
 
 /** Storage adapters registered in src/storage/createStore.ts. */
-export const DB_DRIVERS = ['postgres', 'memory'] as const;
+export const DB_DRIVERS = ['postgres'] as const;
 export type DbDriver = (typeof DB_DRIVERS)[number];
 
 export interface PostgresSettings {

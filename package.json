@@ -16,7 +16,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "export:data": "tsx src/scripts/exportDemoData.ts"
+    "export:data": "tsx src/scripts/exportDemoData.ts",
+    "db:up": "docker compose up -d --wait postgres"
   },
   "dependencies": {
     "cors": "^2.8.5",
