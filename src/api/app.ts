@@ -8,6 +8,7 @@ import { FreezerRuleEngine } from '../engine/ruleEngine.js';
 import { TelemetryStore } from '../storage/telemetryStore.js';
 import { demoRoutes } from './demoRoutes.js';
 import { errorHandler } from './errors.js';
+import { exportRoutes } from './exportRoutes.js';
 import { LiveFeed } from './liveFeed.js';
 import { readRoutes } from './readRoutes.js';
 import { streamRoutes } from './streamRoutes.js';
@@ -58,6 +59,7 @@ export function createApp(deps: ApiDeps): Express {
 
   app.use('/api/v1', telemetryRoutes(engine, feed, config.deviceToken));
   app.use('/api/v1', readRoutes(store, deviceId));
+  app.use('/api/v1', exportRoutes(store, deviceId));
   app.use('/api/v1', streamRoutes(feed, store, deviceId, maxStreamClients));
   if (config.demoMode) app.use('/api/v1/demo', demoRoutes(engine, store, feed, deviceId));
   app.use(express.static(PUBLIC_DIR));

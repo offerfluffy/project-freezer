@@ -23,6 +23,12 @@ const DemoReading = z.object({
  */
 export function demoRoutes(engine: FreezerRuleEngine, store: TelemetryStore, feed: LiveFeed, deviceId: string): Router {
   const router = Router();
+
+  /** Probe for the dashboard: 200 here means show the demo panel (404 when demo mode is off). */
+  router.get('/', (_req, res) => {
+    res.json({ enabled: true });
+  });
+
   router.use(requireJson, express.json({ limit: '2kb' }));
 
   router.post('/reading', async (req, res) => {

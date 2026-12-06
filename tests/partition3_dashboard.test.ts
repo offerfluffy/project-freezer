@@ -35,7 +35,7 @@ describe('Technician dashboard (public/)', () => {
   });
 
   it('serves the stylesheet and the JavaScript modules', async () => {
-    for (const file of ['/css/style.css', '/js/main.js', '/js/api.js', '/js/labels.js', '/js/statusView.js', '/js/alertsView.js', '/js/chart.js', '/js/readingsView.js']) {
+    for (const file of ['/css/style.css', '/js/main.js', '/js/api.js', '/js/labels.js', '/js/statusView.js', '/js/alertsView.js', '/js/chart.js', '/js/readingsView.js', '/js/rejectedView.js', '/js/demoPanel.js']) {
       const res = await request(app).get(file);
       expect(res.status, file).toBe(200);
     }

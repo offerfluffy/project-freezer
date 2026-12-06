@@ -34,6 +34,29 @@
         <p class="empty" id="no-active-alerts">Brak aktywnych alarmów.</p>
       </section>
 
+      <section class="card demo-card" id="demo-card" hidden aria-labelledby="demo-heading">
+        <h2 id="demo-heading">Tryb demonstracyjny</h2>
+        <p class="hint">Odczyty przechodzą przez te same reguły co dane z urządzenia.</p>
+        <div class="demo-actions">
+          <button type="button" data-preset="normal">−20 °C, drzwi zamknięte</button>
+          <button type="button" data-preset="high">−14 °C (alarm)</button>
+          <button type="button" data-preset="door">Otwórz drzwi</button>
+        </div>
+        <form class="demo-form" id="demo-form">
+          <label>Temperatura (°C)<input type="number" name="temperature_c" step="0.1" min="-100" max="100" value="-20" required /></label>
+          <label>Drzwi<select name="door_state"><option value="CLOSED">Zamknięte</option><option value="OPEN">Otwarte</option></select></label>
+          <label>Opóźnienie (s)<input type="number" name="age_sec" min="0" max="3600" value="0" /></label>
+          <label class="check"><input type="checkbox" name="is_valid" checked />Odczyt ważny</label>
+          <label class="check"><input type="checkbox" name="is_cached" />Z pamięci podręcznej</label>
+          <button type="submit">Wyślij odczyt</button>
+        </form>
+        <div class="demo-actions">
+          <button type="button" data-action="watchdog">Uruchom watchdog teraz</button>
+          <button type="button" data-action="reset" class="danger">Wyczyść wszystkie dane</button>
+        </div>
+        <p class="demo-result" id="demo-result" role="status" aria-live="polite"></p>
+      </section>
+
       <section class="card wide" aria-labelledby="chart-heading">
         <h2 id="chart-heading">Temperatura w czasie</h2>
         <ul class="legend" aria-label="Legenda wykresu">
@@ -68,6 +91,28 @@
           </table>
         </div>
         <p class="empty" id="no-history">Brak alarmów w historii.</p>
+      </section>
+
+      <section class="card wide" aria-labelledby="rejected-heading">
+        <h2 id="rejected-heading">Odrzucone wiadomości</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Czas odbioru</th><th>Powód</th><th>Identyfikator wiadomości</th></tr>
+            </thead>
+            <tbody id="rejected"></tbody>
+          </table>
+        </div>
+        <p class="empty" id="no-rejected">Brak odrzuconych wiadomości.</p>
+      </section>
+
+      <section class="card wide" aria-labelledby="export-heading">
+        <h2 id="export-heading">Eksport danych</h2>
+        <ul class="export-list">
+          <li><span>Odczyty</span><a href="/api/v1/export/measurements.csv" download>CSV</a><a href="/api/v1/export/measurements.json" download>JSON</a></li>
+          <li><span>Alarmy</span><a href="/api/v1/export/alerts.csv" download>CSV</a><a href="/api/v1/export/alerts.json" download>JSON</a></li>
+          <li><span>Odrzucone wiadomości</span><a href="/api/v1/export/rejected.csv" download>CSV</a><a href="/api/v1/export/rejected.json" download>JSON</a></li>
+        </ul>
       </section>
     </main>
 

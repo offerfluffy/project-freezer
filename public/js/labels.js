@@ -19,6 +19,17 @@ export const SEVERITY_LABELS = { CRITICAL: 'KRYTYCZNY', WARNING: 'OSTRZEŻENIE' 
 
 export const DOOR_LABELS = { OPEN: 'Otwarte', CLOSED: 'Zamknięte' };
 
+export const REJECTION_LABELS = {
+  MALFORMED_PAYLOAD: 'Niepoprawny format',
+  UNKNOWN_DEVICE: 'Nieznane urządzenie',
+  INVALID_TIMESTAMP: 'Błędny znacznik czasu',
+  FUTURE_TIMESTAMP: 'Czas z przyszłości',
+  SENSOR_INVALID_FLAG: 'Czujnik zgłosił błąd',
+  CACHED_READING: 'Wartość z pamięci podręcznej',
+  OUT_OF_RANGE: 'Poza zakresem czujnika',
+  DUPLICATE_MESSAGE_ID: 'Duplikat wiadomości',
+};
+
 const number = new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const timeOnly = new Intl.DateTimeFormat('pl-PL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 const dateTime = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'short', timeStyle: 'medium' });
