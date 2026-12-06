@@ -1,22 +1,5 @@
 import { Alert, DeviceState, DeviceStatus } from '../types.js';
 
-/** State of a device that has not sent any valid reading yet. */
-export function initialState(deviceId: string): DeviceState {
-  return {
-    device_id: deviceId,
-    status: 'WAITING_FOR_EVALUATION',
-    last_temp_c: null,
-    last_valid_at: null,
-    door_state: null,
-    door_opened_at: null,
-    valid_count: 0,
-    high_streak: 0,
-    last_high_at: null,
-    recovery_streak: 0,
-    same_temp_streak: 0,
-  };
-}
-
 /**
  * Derives the displayed status from the active alerts.
  * Priority: NO_DATA > HIGH_TEMPERATURE > DOOR_OPEN > WAITING_FOR_EVALUATION > NORMAL.

@@ -1,38 +1,24 @@
-import fs from 'node:fs';
 import pg from 'pg';
-import {
-  Alert,
-  AlertType,
-  DeviceState,
-  Measurement,
-  NewAlert,
-  RejectedMessage,
-  TelemetryRepository,
-} from '../types.js';
+import { Alert, AlertType, DeviceState, Measurement, NewAlert, RejectedMessage } from '../../../types.js';
+import { TelemetryRepository } from '../../telemetryStore.js';
 
 // Return TIMESTAMPTZ (type id 1184) as ISO strings, so rows match our types directly
 pg.types.setTypeParser(1184, (value) => new Date(value).toISOString());
 
-const SCHEMA_FILE = new URL('../../sql/schema_postgres.sql', import.meta.url);
+/** Anything that runs SQL: the shared pool, or the single client of an open transaction. */
+export interface Queryable {
+  query(text: string, values?: unknown[]): Promise<pg.QueryResult>;
+}
 
 /**
- * PostgreSQL storage (local Docker Compose database).
- * Connection settings come from the standard PG* environment variables.
+ * PostgreSQL implementation of the storage port.
  * Every query is parameterized ($1, $2, ...) — values are never concatenated into SQL.
  */
 export class PostgresRepository implements TelemetryRepository {
-  private readonly pool = new pg.Pool();
-
-  async init(): Promise<void> {
-    await this.pool.query(fs.readFileSync(SCHEMA_FILE, 'utf8'));
-  }
-
-  async close(): Promise<void> {
-    await this.pool.end();
-  }
+  constructor(protected readonly db: Queryable) {}
 
   async hasMessageId(messageId: string): Promise<boolean> {
-    const { rowCount } = await this.pool.query(
+    const { rowCount } = await this.db.query(
       'SELECT 1 FROM measurements WHERE message_id = $1',
       [messageId]
     );
@@ -40,7 +26,7 @@ export class PostgresRepository implements TelemetryRepository {
   }
 
   async insertMeasurement(m: Measurement): Promise<void> {
-    await this.pool.query(
+    await this.db.query(
       `INSERT INTO measurements
          (message_id, device_id, source_time, receive_time, temperature_c, door_state, is_backfill)
        VALUES ($1, $2, $3, $4, $5, $6, $7)`,
@@ -49,7 +35,7 @@ export class PostgresRepository implements TelemetryRepository {
   }
 
   async getMeasurements(deviceId: string, limit: number): Promise<Measurement[]> {
-    const { rows } = await this.pool.query(
+    const { rows } = await this.db.query(
       `SELECT message_id, device_id, source_time, receive_time, temperature_c, door_state, is_backfill
        FROM measurements WHERE device_id = $1 ORDER BY source_time DESC LIMIT $2`,
       [deviceId, limit]
@@ -58,12 +44,12 @@ export class PostgresRepository implements TelemetryRepository {
   }
 
   async getState(deviceId: string): Promise<DeviceState | null> {
-    const { rows } = await this.pool.query('SELECT * FROM device_state WHERE device_id = $1', [deviceId]);
+    const { rows } = await this.db.query('SELECT * FROM device_state WHERE device_id = $1', [deviceId]);
     return (rows[0] as DeviceState) ?? null;
   }
 
   async saveState(s: DeviceState): Promise<void> {
-    await this.pool.query(
+    await this.db.query(
       `INSERT INTO device_state
          (device_id, status, last_temp_c, last_valid_at, door_state, door_opened_at,
           valid_count, high_streak, last_high_at, recovery_streak, same_temp_streak)
@@ -79,7 +65,7 @@ export class PostgresRepository implements TelemetryRepository {
   }
 
   async getActiveAlerts(deviceId: string): Promise<Alert[]> {
-    const { rows } = await this.pool.query(
+    const { rows } = await this.db.query(
       `SELECT * FROM alerts WHERE device_id = $1 AND status = 'ACTIVE' ORDER BY started_at`,
       [deviceId]
     );
@@ -87,7 +73,7 @@ export class PostgresRepository implements TelemetryRepository {
   }
 
   async getAlerts(deviceId: string, limit: number): Promise<Alert[]> {
-    const { rows } = await this.pool.query(
+    const { rows } = await this.db.query(
       'SELECT * FROM alerts WHERE device_id = $1 ORDER BY started_at DESC LIMIT $2',
       [deviceId, limit]
     );
@@ -96,7 +82,7 @@ export class PostgresRepository implements TelemetryRepository {
 
   async openAlert(a: NewAlert): Promise<void> {
     // The partial unique index turns a duplicate ACTIVE alert into a no-op
-    await this.pool.query(
+    await this.db.query(
       `INSERT INTO alerts (device_id, alert_type, severity, status, started_at, message)
        VALUES ($1, $2, $3, 'ACTIVE', $4, $5)
        ON CONFLICT (device_id, alert_type) WHERE status = 'ACTIVE' DO NOTHING`,
@@ -105,7 +91,7 @@ export class PostgresRepository implements TelemetryRepository {
   }
 
   async closeAlert(deviceId: string, type: AlertType, endedAt: string): Promise<void> {
-    await this.pool.query(
+    await this.db.query(
       `UPDATE alerts SET status = 'CLOSED', ended_at = $3
        WHERE device_id = $1 AND alert_type = $2 AND status = 'ACTIVE'`,
       [deviceId, type, endedAt]
@@ -113,7 +99,7 @@ export class PostgresRepository implements TelemetryRepository {
   }
 
   async insertRejected(r: Omit<RejectedMessage, 'id'>): Promise<void> {
-    await this.pool.query(
+    await this.db.query(
       `INSERT INTO rejected_messages (device_id, message_id, reason, detail, raw_payload, received_at)
        VALUES ($1, $2, $3, $4, $5, $6)`,
       [r.device_id, r.message_id, r.reason, r.detail, r.raw_payload, r.received_at]
@@ -121,7 +107,7 @@ export class PostgresRepository implements TelemetryRepository {
   }
 
   async getRejected(limit: number): Promise<RejectedMessage[]> {
-    const { rows } = await this.pool.query(
+    const { rows } = await this.db.query(
       'SELECT * FROM rejected_messages ORDER BY received_at DESC LIMIT $1',
       [limit]
     );

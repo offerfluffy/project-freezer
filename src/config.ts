@@ -20,10 +20,13 @@ export const DEFAULT_RULES: RulesConfig = {
   stuckSensorStreak: 8, // identical readings that raise SENSOR_STUCK (LAB 08)
 };
 
-export type DbDriver = 'postgres' | 'azuresql';
+/** Storage adapters registered in src/storage/createStore.ts. */
+export const DB_DRIVERS = ['postgres', 'memory'] as const;
+export type DbDriver = (typeof DB_DRIVERS)[number];
 
-export interface AzureSqlSettings {
-  server: string;
+export interface PostgresSettings {
+  host: string;
+  port: number;
   database: string;
   user: string;
   password: string;
@@ -34,7 +37,7 @@ export interface AppConfig {
   allowedOrigin: string;
   deviceToken: string;
   dbDriver: DbDriver;
-  azureSql: AzureSqlSettings;
+  postgres: PostgresSettings;
   rules: RulesConfig;
 }
 
@@ -45,17 +48,25 @@ const num = (key: string, fallback: number): number => {
   return process.env[key] && Number.isFinite(value) ? value : fallback;
 };
 
+function dbDriver(): DbDriver {
+  const value = env('DB_DRIVER', 'postgres');
+  if ((DB_DRIVERS as readonly string[]).includes(value)) return value as DbDriver;
+  throw new Error(`DB_DRIVER must be one of: ${DB_DRIVERS.join(', ')} (got "${value}")`);
+}
+
 export function loadConfig(): AppConfig {
   return {
     port: num('PORT', 3000),
     allowedOrigin: env('ALLOWED_ORIGIN', 'http://localhost:3000'),
     deviceToken: env('DEVICE_INGEST_TOKEN'),
-    dbDriver: env('DB_DRIVER') === 'azuresql' ? 'azuresql' : 'postgres',
-    azureSql: {
-      server: env('AZURE_SQL_SERVER'),
-      database: env('AZURE_SQL_DATABASE'),
-      user: env('AZURE_SQL_USER'),
-      password: env('AZURE_SQL_PASSWORD'),
+    dbDriver: dbDriver(),
+    // Standard libpq variable names, so psql and the app share one .env
+    postgres: {
+      host: env('PGHOST', 'localhost'),
+      port: num('PGPORT', 5432),
+      database: env('PGDATABASE', 'freezer_iot'),
+      user: env('PGUSER', 'iot_app'),
+      password: env('PGPASSWORD'),
     },
     rules: {
       ...DEFAULT_RULES,

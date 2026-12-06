@@ -1,4 +1,5 @@
-import { DeviceState, RulesConfig, TelemetryRepository } from '../types.js';
+import { DeviceState, RulesConfig } from '../types.js';
+import { TelemetryRepository, TelemetryStore } from '../storage/telemetryStore.js';
 import { computeStatus, secondsBetween } from './deviceState.js';
 
 /**
@@ -8,19 +9,23 @@ import { computeStatus, secondsBetween } from './deviceState.js';
  */
 export class DeviceWatchdog {
   constructor(
-    private readonly repo: TelemetryRepository,
+    private readonly store: TelemetryStore,
     private readonly rules: RulesConfig
   ) {}
 
-  async check(now = new Date()): Promise<DeviceState | null> {
-    const state = await this.repo.getState(this.rules.deviceId);
+  check(now = new Date()): Promise<DeviceState | null> {
+    return this.store.withDeviceLock(this.rules.deviceId, (repo) => this.checkLocked(repo, now));
+  }
+
+  private async checkLocked(repo: TelemetryRepository, now: Date): Promise<DeviceState | null> {
+    const state = await repo.getState(this.rules.deviceId);
     if (!state?.last_valid_at) return state; // nothing received yet
 
     const nowIso = now.toISOString();
     const silentSec = secondsBetween(state.last_valid_at, nowIso);
 
     if (silentSec > this.rules.noDataTimeoutSec) {
-      await this.repo.openAlert({
+      await repo.openAlert({
         device_id: state.device_id,
         alert_type: 'NO_DATA',
         severity: 'CRITICAL',
@@ -30,7 +35,7 @@ export class DeviceWatchdog {
     } else if (state.door_state === 'OPEN' && state.door_opened_at) {
       const openSec = secondsBetween(state.door_opened_at, nowIso);
       if (openSec > this.rules.doorOpenMaxSec) {
-        await this.repo.openAlert({
+        await repo.openAlert({
           device_id: state.device_id,
           alert_type: 'DOOR_OPEN',
           severity: 'CRITICAL',
@@ -40,9 +45,9 @@ export class DeviceWatchdog {
       }
     }
 
-    const activeAlerts = await this.repo.getActiveAlerts(state.device_id);
+    const activeAlerts = await repo.getActiveAlerts(state.device_id);
     state.status = computeStatus(state, activeAlerts, this.rules.initialReadingsRequired);
-    await this.repo.saveState(state);
+    await repo.saveState(state);
     return state;
   }
 }
