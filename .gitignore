@@ -1,0 +1,15 @@
+# Dependencies & build output
+node_modules/
+dist/
+
+# Environment & secrets (NEVER commit real keys, passwords, or connection strings)
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Logs & OS metadata
+logs/
+*.log
+.DS_Store
