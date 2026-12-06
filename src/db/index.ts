@@ -1,13 +1,11 @@
 import { AppConfig } from '../config.js';
 import { TelemetryRepository } from '../types.js';
-import { AzureSqlTelemetryRepository } from './azureSqlRepository.js';
-import { PostgresTelemetryRepository } from './postgresRepository.js';
+import { AzureSqlRepository } from './azureSqlRepository.js';
+import { PostgresRepository } from './postgresRepository.js';
 
-export function createTelemetryRepository(config: AppConfig): TelemetryRepository {
-  if (config.dbDriver === 'azuresql') {
-    return new AzureSqlTelemetryRepository(config.azureSql);
-  }
-  return new PostgresTelemetryRepository(config.postgres);
+/** Picks the storage backend from DB_DRIVER (postgres by default). */
+export function createRepository(config: AppConfig): TelemetryRepository {
+  return config.dbDriver === 'azuresql'
+    ? new AzureSqlRepository(config.azureSql)
+    : new PostgresRepository();
 }
-
-export { PostgresTelemetryRepository, AzureSqlTelemetryRepository };

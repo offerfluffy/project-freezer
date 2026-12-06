@@ -1,359 +1,149 @@
-import { DEFAULT_RULES_CONFIG } from '../config.js';
-import {
-  AlertRecord,
-  AlertSeverity,
-  AlertType,
-  DeviceStateRecord,
-  EngineRulesConfig,
-  IngestResult,
-  RejectionReasonCode,
-  TelemetryRepository,
-  ValidatedTelemetry,
-} from '../types.js';
-import {
-  computeDeviceStatus,
-  getOrInitDeviceState,
-  recordTransitionIfChanged,
-  safeSerializePayload,
-} from './statusEvaluator.js';
-import { validateTelemetryPayload } from './validator.js';
+import { DeviceState, Measurement, RejectionReason, RulesConfig, TelemetryRepository } from '../types.js';
+import { computeStatus, initialState, secondsBetween } from './deviceState.js';
+import { validateTelemetry } from './validator.js';
+
+export interface IngestResult {
+  accepted: boolean;
+  reason?: RejectionReason;
+  isBackfill?: boolean;
+  state?: DeviceState;
+}
 
 /**
- * Handles incoming telemetry validation, deduplication, persistence,
- * and event-driven rule evaluation (door events, temperature hysteresis, stuck sensor).
+ * Processes one incoming packet: validate → deduplicate → store → evaluate rules.
+ * Time-based alerts (DOOR_OPEN, NO_DATA) are raised by DeviceWatchdog, not here.
  */
 export class TelemetryIngestor {
-  private readonly repo: TelemetryRepository;
-  private readonly config: EngineRulesConfig;
+  constructor(
+    private readonly repo: TelemetryRepository,
+    private readonly rules: RulesConfig
+  ) {}
 
-  constructor(repo: TelemetryRepository, config: Partial<EngineRulesConfig> = {}) {
-    this.repo = repo;
-    this.config = { ...DEFAULT_RULES_CONFIG, ...config };
+  async ingest(body: unknown, receivedAt = new Date()): Promise<IngestResult> {
+    const result = validateTelemetry(body, receivedAt, this.rules);
+    if (!result.ok) return this.reject(body, result.reason, result.detail, receivedAt);
+
+    const m = result.measurement;
+    // LAB 08: a retransmitted packet must not count as a second high reading
+    if (await this.repo.hasMessageId(m.message_id)) {
+      return this.reject(body, 'DUPLICATE_MESSAGE_ID', `message_id "${m.message_id}" already stored`, receivedAt);
+    }
+    await this.repo.insertMeasurement(m);
+
+    // LAB 08: late readings from the buffer fill the history but never raise or close live alerts
+    if (m.is_backfill) return { accepted: true, isBackfill: true };
+
+    const state = (await this.repo.getState(m.device_id)) ?? initialState(m.device_id);
+    if (state.status === 'NO_DATA') await this.recoverFromOutage(state, m);
+
+    this.trackReading(state, m);
+    await this.evaluateDoor(state, m);
+    await this.evaluateTemperature(state, m);
+    await this.evaluateStuckSensor(state, m);
+
+    const activeAlerts = await this.repo.getActiveAlerts(m.device_id);
+    state.status = computeStatus(state, activeAlerts, this.rules.initialReadingsRequired);
+    await this.repo.saveState(state);
+    return { accepted: true, isBackfill: false, state };
   }
 
-  public async ingest(rawBody: unknown, receiveTime: Date = new Date()): Promise<IngestResult> {
-    const receiveIso = receiveTime.toISOString();
-    const state = await getOrInitDeviceState(this.repo, this.config.allowedDeviceId, receiveIso);
-
-    const validation = validateTelemetryPayload(rawBody, receiveTime, this.config);
-    if (!validation.ok) {
-      return this.rejectPacket(
-        state,
-        validation.extractedDeviceId,
-        validation.extractedMessageId,
-        validation.reasonCode,
-        validation.reasonDetail,
-        rawBody,
-        receiveIso
-      );
-    }
-
-    const { telemetry, sourceTimeMs } = validation;
-
-    if (await this.repo.hasMessageId(telemetry.message_id)) {
-      return this.rejectPacket(
-        state,
-        telemetry.device_id,
-        telemetry.message_id,
-        'DUPLICATE_MESSAGE_ID',
-        `Duplicate message_id "${telemetry.message_id}" ignored by rule engine.`,
-        rawBody,
-        receiveIso
-      );
-    }
-
-    const savedMeasurement = await this.repo.insertMeasurement({
-      message_id: telemetry.message_id,
-      device_id: telemetry.device_id,
-      source_time: telemetry.source_time,
-      receive_time: telemetry.receive_time,
-      temperature_c: telemetry.temperature_c,
-      door_state: telemetry.door_state,
-      is_valid: telemetry.is_valid,
-      is_backfill: telemetry.is_backfill,
-      seq_no: telemetry.seq_no,
-    });
-
-    if (telemetry.is_backfill) {
-      const activeAlerts = await this.repo.getActiveAlerts(this.config.allowedDeviceId);
-      return {
-        accepted: true,
-        isBackfill: true,
-        measurement: savedMeasurement,
-        state,
-        activeAlerts,
-        openedAlerts: [],
-        closedAlerts: [],
-      };
-    }
-
-    const previousStatus = state.status;
-    const previousTemp = state.last_temp_c;
-    const openedAlerts: AlertRecord[] = [];
-    const closedAlerts: AlertRecord[] = [];
-
-    await this.recoverFromOutageIfNeeded(state, telemetry, closedAlerts);
-    await this.updateReadingCounters(state, previousTemp, telemetry, receiveIso, closedAlerts);
-    await this.evaluateDoorState(state, telemetry, sourceTimeMs, receiveIso, openedAlerts, closedAlerts);
-    await this.evaluateTemperatureHysteresis(state, telemetry, sourceTimeMs, receiveIso, openedAlerts, closedAlerts);
-    await this.evaluateStuckSensor(state, telemetry, receiveIso, openedAlerts);
-
-    const activeAlerts = await this.repo.getActiveAlerts(telemetry.device_id);
-    state.status = computeDeviceStatus(state, activeAlerts, this.config.initialReadingsRequired);
-    await this.repo.upsertDeviceState(state);
-
-    await recordTransitionIfChanged(
-      this.repo,
-      state.device_id,
-      previousStatus,
-      state.status,
-      `Telemetry evaluation at ${telemetry.source_time} (${telemetry.temperature_c.toFixed(1)} C, door ${telemetry.door_state})`,
-      receiveIso
-    );
-
-    return {
-      accepted: true,
-      isBackfill: false,
-      measurement: savedMeasurement,
-      state,
-      activeAlerts,
-      openedAlerts,
-      closedAlerts,
-    };
-  }
-
-  private async rejectPacket(
-    state: DeviceStateRecord,
-    deviceId: string | null,
-    messageId: string | null,
-    reasonCode: RejectionReasonCode,
-    reasonDetail: string,
-    rawBody: unknown,
-    receiveIso: string
-  ): Promise<IngestResult> {
-    const rejected = await this.repo.insertRejectedMessage({
-      device_id: deviceId,
-      message_id: messageId,
-      reason_code: reasonCode,
-      reason_detail: reasonDetail,
-      raw_payload: safeSerializePayload(rawBody),
-      received_at: receiveIso,
-    });
-    const activeAlerts = await this.repo.getActiveAlerts(this.config.allowedDeviceId);
-
-    return {
-      accepted: false,
-      rejected,
-      rejectionReason: reasonCode,
-      rejectionDetail: reasonDetail,
-      state,
-      activeAlerts,
-      openedAlerts: [],
-      closedAlerts: [],
-    };
-  }
-
-  private async recoverFromOutageIfNeeded(
-    state: DeviceStateRecord,
-    telemetry: ValidatedTelemetry,
-    closedAlerts: AlertRecord[]
-  ): Promise<void> {
-    if (!state.outage_active && state.status !== 'NO_DATA') return;
-
-    const closedNoData = await this.repo.closeAlert(
-      telemetry.device_id,
-      'NO_DATA',
-      telemetry.source_time
-    );
-    if (closedNoData) closedAlerts.push(closedNoData);
-
-    // Restart streaks cleanly so pre-outage readings are never combined with post-outage readings
-    state.outage_active = false;
-    state.valid_readings_count = 0;
-    state.high_temp_streak = 0;
-    state.last_high_temp_at = null;
+  /** Rule 6: after an outage, evaluation restarts from new readings only. */
+  private async recoverFromOutage(state: DeviceState, m: Measurement): Promise<void> {
+    await this.repo.closeAlert(m.device_id, 'NO_DATA', m.source_time);
+    state.valid_count = 0;
+    state.high_streak = 0;
+    state.last_high_at = null;
     state.recovery_streak = 0;
     state.same_temp_streak = 0;
     state.door_opened_at = null;
   }
 
-  private async updateReadingCounters(
-    state: DeviceStateRecord,
-    previousTemp: number | null,
-    telemetry: ValidatedTelemetry,
-    receiveIso: string,
-    closedAlerts: AlertRecord[]
-  ): Promise<void> {
-    const isSameTemp =
-      state.valid_readings_count > 0 &&
-      previousTemp !== null &&
-      Math.abs(telemetry.temperature_c - previousTemp) < 1e-6;
+  private trackReading(state: DeviceState, m: Measurement): void {
+    const sameAsLast = state.valid_count > 0 && state.last_temp_c === m.temperature_c;
+    state.same_temp_streak = sameAsLast ? state.same_temp_streak + 1 : 1;
+    state.valid_count += 1;
+    state.last_temp_c = m.temperature_c;
+    state.last_valid_at = m.source_time;
+  }
 
-    if (isSameTemp) {
-      state.same_temp_streak += 1;
+  /** Rule 4: remember when the door opened; closing it ends the DOOR_OPEN alert. */
+  private async evaluateDoor(state: DeviceState, m: Measurement): Promise<void> {
+    if (m.door_state === 'OPEN') {
+      if (state.door_state !== 'OPEN' || !state.door_opened_at) state.door_opened_at = m.source_time;
     } else {
-      state.same_temp_streak = 1;
-      const closedStuck = await this.repo.closeAlert(
-        telemetry.device_id,
-        'SENSOR_STUCK',
-        telemetry.source_time
-      );
-      if (closedStuck) closedAlerts.push(closedStuck);
-    }
-
-    state.valid_readings_count += 1;
-    state.last_temp_c = telemetry.temperature_c;
-    state.last_valid_at = telemetry.source_time;
-    state.last_receive_at = receiveIso;
-    state.updated_at = receiveIso;
-  }
-
-  private async evaluateDoorState(
-    state: DeviceStateRecord,
-    telemetry: ValidatedTelemetry,
-    sourceTimeMs: number,
-    receiveIso: string,
-    openedAlerts: AlertRecord[],
-    closedAlerts: AlertRecord[]
-  ): Promise<void> {
-    if (telemetry.door_state === 'CLOSED') {
-      state.door_state = 'CLOSED';
       state.door_opened_at = null;
-      const closedDoor = await this.repo.closeAlert(
-        telemetry.device_id,
-        'DOOR_OPEN',
-        telemetry.source_time
-      );
-      if (closedDoor) closedAlerts.push(closedDoor);
-      return;
+      await this.repo.closeAlert(m.device_id, 'DOOR_OPEN', m.source_time);
     }
-
-    if (state.door_state !== 'OPEN' || !state.door_opened_at) {
-      state.door_opened_at = telemetry.source_time;
-    }
-    state.door_state = 'OPEN';
-
-    const openDurationSec = (sourceTimeMs - Date.parse(state.door_opened_at)) / 1000;
-    if (openDurationSec > this.config.doorOpenMaxSeconds) {
-      await this.openOrUpdateAlert(
-        telemetry.device_id,
-        'DOOR_OPEN',
-        'CRITICAL',
-        telemetry.source_time,
-        receiveIso,
-        `OPEN ${Math.round(openDurationSec)}s`,
-        `Freezer door has remained continuously OPEN for ${Math.round(openDurationSec)} s (> ${this.config.doorOpenMaxSeconds} s).`,
-        openedAlerts
-      );
-    }
+    state.door_state = m.door_state;
   }
 
-  private async evaluateTemperatureHysteresis(
-    state: DeviceStateRecord,
-    telemetry: ValidatedTelemetry,
-    sourceTimeMs: number,
-    receiveIso: string,
-    openedAlerts: AlertRecord[],
-    closedAlerts: AlertRecord[]
-  ): Promise<void> {
-    if (telemetry.temperature_c > this.config.highTempThresholdC) {
+  /** Rules 2, 3, 5: open after 2 high readings ≤ 90 s apart, close after 3 cold readings. */
+  private async evaluateTemperature(state: DeviceState, m: Measurement): Promise<void> {
+    const { highTempC, recoveryTempC } = this.rules;
+
+    if (m.temperature_c > highTempC) {
+      const gap = state.last_high_at ? secondsBetween(state.last_high_at, m.source_time) : Infinity;
+      state.high_streak = gap >= 0 && gap <= this.rules.highMaxGapSec ? state.high_streak + 1 : 1;
+      state.last_high_at = m.source_time;
       state.recovery_streak = 0;
 
-      if (state.high_temp_streak === 0 || !state.last_high_temp_at) {
-        state.high_temp_streak = 1;
-      } else {
-        const gapSec = (sourceTimeMs - Date.parse(state.last_high_temp_at)) / 1000;
-        state.high_temp_streak =
-          gapSec >= 0 && gapSec <= this.config.highTempMaxGapSeconds
-            ? state.high_temp_streak + 1
-            : 1;
-      }
-      state.last_high_temp_at = telemetry.source_time;
-
-      if (state.high_temp_streak >= this.config.highTempStreakRequired) {
-        await this.openOrUpdateAlert(
-          telemetry.device_id,
-          'HIGH_TEMPERATURE',
-          'CRITICAL',
-          telemetry.source_time,
-          receiveIso,
-          `${telemetry.temperature_c.toFixed(1)} C`,
-          `Detected ${state.high_temp_streak} consecutive valid readings above ${this.config.highTempThresholdC} C within <= ${this.config.highTempMaxGapSeconds} s (latest: ${telemetry.temperature_c.toFixed(1)} C).`,
-          openedAlerts
-        );
+      if (state.high_streak >= this.rules.highStreakRequired) {
+        await this.repo.openAlert({
+          device_id: m.device_id,
+          alert_type: 'HIGH_TEMPERATURE',
+          severity: 'CRITICAL',
+          started_at: m.source_time,
+          message: `${state.high_streak} consecutive readings above ${highTempC} °C (latest ${m.temperature_c} °C)`,
+        });
       }
       return;
     }
 
-    if (telemetry.temperature_c <= this.config.recoveryTempThresholdC) {
-      state.high_temp_streak = 0;
-      state.last_high_temp_at = null;
-      state.recovery_streak += 1;
+    state.high_streak = 0;
+    state.last_high_at = null;
 
-      if (state.recovery_streak >= this.config.recoveryStreakRequired) {
-        const closedTemp = await this.repo.closeAlert(
-          telemetry.device_id,
-          'HIGH_TEMPERATURE',
-          telemetry.source_time
-        );
-        if (closedTemp) closedAlerts.push(closedTemp);
-      }
+    // Between -18 and -15 °C (hysteresis band): neither raise nor recover
+    if (m.temperature_c > recoveryTempC) {
+      state.recovery_streak = 0;
       return;
     }
 
-    // Hysteresis deadband (-18 C < T <= -15 C): breaks both opening and closing streaks
-    state.high_temp_streak = 0;
-    state.last_high_temp_at = null;
-    state.recovery_streak = 0;
+    state.recovery_streak += 1;
+    if (state.recovery_streak >= this.rules.recoveryStreakRequired) {
+      await this.repo.closeAlert(m.device_id, 'HIGH_TEMPERATURE', m.source_time);
+    }
   }
 
-  private async evaluateStuckSensor(
-    state: DeviceStateRecord,
-    telemetry: ValidatedTelemetry,
-    receiveIso: string,
-    openedAlerts: AlertRecord[]
-  ): Promise<void> {
-    if (state.same_temp_streak < this.config.stuckSensorStreakThreshold) return;
-
-    await this.openOrUpdateAlert(
-      telemetry.device_id,
-      'SENSOR_STUCK',
-      'WARNING',
-      telemetry.source_time,
-      receiveIso,
-      `${telemetry.temperature_c.toFixed(2)} C x${state.same_temp_streak}`,
-      `Diagnostic warning: ${state.same_temp_streak} identical temperature readings (${telemetry.temperature_c.toFixed(2)} C) in a row — verify sensor probe health.`,
-      openedAlerts
-    );
-  }
-
-  private async openOrUpdateAlert(
-    deviceId: string,
-    alertType: AlertType,
-    severity: AlertSeverity,
-    startedAtIso: string,
-    updatedAtIso: string,
-    triggerValue: string,
-    message: string,
-    openedAlerts: AlertRecord[]
-  ): Promise<void> {
-    const existing = await this.repo.getActiveAlertByType(deviceId, alertType);
-    if (!existing) {
-      const created = await this.repo.openAlert({
-        device_id: deviceId,
-        alert_type: alertType,
-        severity,
-        status: 'ACTIVE',
-        started_at: startedAtIso,
-        ended_at: null,
-        trigger_value: triggerValue,
-        message,
-        updated_at: updatedAtIso,
+  /** LAB 08: many identical readings in a row suggest a frozen sensor. */
+  private async evaluateStuckSensor(state: DeviceState, m: Measurement): Promise<void> {
+    if (state.same_temp_streak === 1) {
+      await this.repo.closeAlert(m.device_id, 'SENSOR_STUCK', m.source_time);
+    } else if (state.same_temp_streak >= this.rules.stuckSensorStreak) {
+      await this.repo.openAlert({
+        device_id: m.device_id,
+        alert_type: 'SENSOR_STUCK',
+        severity: 'WARNING',
+        started_at: m.source_time,
+        message: `${state.same_temp_streak} identical readings of ${m.temperature_c} °C — check the probe`,
       });
-      openedAlerts.push(created);
-      return;
     }
+  }
 
-    await this.repo.updateActiveAlert(deviceId, alertType, triggerValue, message, updatedAtIso);
+  private async reject(
+    body: unknown,
+    reason: RejectionReason,
+    detail: string,
+    receivedAt: Date
+  ): Promise<IngestResult> {
+    const raw = (typeof body === 'object' && body !== null ? body : {}) as Record<string, unknown>;
+    await this.repo.insertRejected({
+      device_id: typeof raw.device_id === 'string' ? raw.device_id.slice(0, 64) : null,
+      message_id: typeof raw.message_id === 'string' ? raw.message_id.slice(0, 128) : null,
+      reason,
+      detail: detail.slice(0, 512),
+      raw_payload: JSON.stringify(body ?? null).slice(0, 4000),
+      received_at: receivedAt.toISOString(),
+    });
+    return { accepted: false, reason };
   }
 }

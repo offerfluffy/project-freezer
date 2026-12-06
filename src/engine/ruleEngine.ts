@@ -1,49 +1,55 @@
-import { DEFAULT_RULES_CONFIG } from '../config.js';
-import {
-  DeviceStateRecord,
-  EngineRulesConfig,
-  IngestResult,
-  TelemetryRepository,
-  WatchdogResult,
-} from '../types.js';
+import { DEFAULT_RULES } from '../config.js';
+import { DeviceState, RulesConfig, TelemetryRepository } from '../types.js';
 import { DeviceWatchdog } from './deviceWatchdog.js';
-import { createInitialDeviceState, getOrInitDeviceState } from './statusEvaluator.js';
-import { TelemetryIngestor } from './telemetryIngestor.js';
-
-export { createInitialDeviceState, TelemetryIngestor, DeviceWatchdog };
+import { IngestResult, TelemetryIngestor } from './telemetryIngestor.js';
 
 /**
- * Thin coordinator facade wiring together TelemetryIngestor (event-driven packet processing)
- * and DeviceWatchdog (periodic 10 s timeout & open-door checks).
+ * Entry point used by the API.
+ * Runs packet ingestion and watchdog checks one at a time, so the two can never
+ * read the device state at the same moment and overwrite each other's changes.
  */
 export class FreezerRuleEngine {
-  public readonly ingestor: TelemetryIngestor;
-  public readonly watchdog: DeviceWatchdog;
-  private readonly repo: TelemetryRepository;
-  private readonly config: EngineRulesConfig;
+  private readonly ingestor: TelemetryIngestor;
+  private readonly watchdog: DeviceWatchdog;
+  private queue: Promise<void> = Promise.resolve();
+  private timer: NodeJS.Timeout | null = null;
 
-  constructor(repo: TelemetryRepository, config: Partial<EngineRulesConfig> = {}) {
-    this.repo = repo;
-    this.config = { ...DEFAULT_RULES_CONFIG, ...config };
-    this.ingestor = new TelemetryIngestor(repo, this.config);
-    this.watchdog = new DeviceWatchdog(repo, this.config);
+  constructor(
+    repo: TelemetryRepository,
+    private readonly rules: RulesConfig = DEFAULT_RULES
+  ) {
+    this.ingestor = new TelemetryIngestor(repo, rules);
+    this.watchdog = new DeviceWatchdog(repo, rules);
   }
 
-  public getRulesConfig(): EngineRulesConfig {
-    return { ...this.config };
+  ingest(body: unknown, receivedAt = new Date()): Promise<IngestResult> {
+    return this.runExclusive(() => this.ingestor.ingest(body, receivedAt));
   }
 
-  public async getOrInitState(
-    nowIso: string = new Date().toISOString()
-  ): Promise<DeviceStateRecord> {
-    return getOrInitDeviceState(this.repo, this.config.allowedDeviceId, nowIso);
+  checkWatchdog(now = new Date()): Promise<DeviceState | null> {
+    return this.runExclusive(() => this.watchdog.check(now));
   }
 
-  public async ingest(rawBody: unknown, receiveTime: Date = new Date()): Promise<IngestResult> {
-    return this.ingestor.ingest(rawBody, receiveTime);
+  startWatchdog(onTick?: (state: DeviceState | null) => void): void {
+    if (this.timer) return;
+    this.timer = setInterval(() => {
+      this.checkWatchdog()
+        .then(onTick)
+        .catch((err) => console.error('[watchdog] check failed:', err));
+    }, this.rules.watchdogIntervalMs);
   }
 
-  public async evaluateWatchdog(now: Date = new Date()): Promise<WatchdogResult> {
-    return this.watchdog.evaluate(now);
+  stopWatchdog(): void {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+  }
+
+  private runExclusive<T>(task: () => Promise<T>): Promise<T> {
+    const result = this.queue.then(task);
+    this.queue = result.then(
+      () => undefined,
+      () => undefined // a failed task must not block the next one
+    );
+    return result;
   }
 }
